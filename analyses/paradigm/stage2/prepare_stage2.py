@@ -535,13 +535,20 @@ def prepare_stage2_inputs(
     mgl_topf_by_uid = {
         r["unit_id"]: r for r in _read_csv_optional(mgl_results_dir / "unit_outcomes_topfreq120.csv")
     }
+    neu_120_raw = _read_csv_optional(neural_results_dir / "unit_outcomes_uniform120.csv")
     neu_120_by_uid = {
-        r["unit_id"]: r for r in _read_csv_optional(neural_results_dir / "unit_outcomes_uniform120.csv")
+        r["unit_id"]: r for r in neu_120_raw if r.get("representation", "orth") == "orth"
+    }
+    neu_phon_by_gc_pos: dict[tuple[str, str], dict[str, str]] = {
+        (r["glottocode"], r["pos"]): r
+        for r in neu_120_raw
+        if r.get("representation", "") == "phon"
     }
     neu_480_by_uid = {
         r["unit_id"]: r for r in _read_csv_optional(neural_results_dir / "unit_outcomes_uniform480.csv")
     }
     mgl_lemma_120 = _read_csv_optional(mgl_results_dir / "lemma_outcomes_uniform120.csv")
+    neu_lemma_120 = _read_csv_optional(neural_results_dir / "lemma_outcomes_uniform120.csv")
 
     # Index paired phon / malouf MGL outcomes by unit_id and (glottocode, pos),
     # filtering out `phon` rows from `malouf_by_gc_pos` so `*_phon` never overwrites `*_orth`.
@@ -731,6 +738,11 @@ def prepare_stage2_inputs(
             "has_phon", "h_tree_phon_bits", "h_tree_phon_se",
             "has_malouf", "h_tree_malouf_bits", "h_tree_malouf_se",
             "has_neural", "h_tree_neural_bits", "h_tree_neural_se",
+            "rel_neural_tree_mean", "rel_neural_tree_se",
+            "acc_neural_tree_mean", "acc_neural_tree_se",
+            "h_k1_neural_bits", "h_k1_neural_se", "acc_k1_neural_mean",
+            "h_k3_neural_bits", "h_k3_neural_se", "acc_k3_neural_mean",
+            "has_neural_phon", "h_tree_neural_phon_bits", "h_tree_neural_phon_se",
             "h_tree_neural_480_bits", "h_tree_neural_480_se",
             "in_track1",
             "v_breadth_present", "v_breadth_coded", "v_breadth_prop",
@@ -779,6 +791,7 @@ def prepare_stage2_inputs(
             rphon = phon_by_gc_pos.get((gc, pos))
             rmal = malouf_by_uid.get(uid) or malouf_by_gc_pos.get((gc, pos))
             rneu = neu_120_by_uid.get(uid)
+            rneu_phon = neu_phon_by_gc_pos.get((gc, pos))
             rneu480 = neu_480_by_uid.get(uid)
             t1 = track1_map.get(gc, {})
 
@@ -861,10 +874,23 @@ def prepare_stage2_inputs(
                 "h_tree_malouf_bits": float(rmal["h_tree_bits"]) if rmal else float("nan"),
                 "h_tree_malouf_se": float(rmal["h_tree_se"]) if rmal else float("nan"),
                 "has_neural": 1 if rneu else 0,
-                "h_tree_neural_bits": float(rneu["h_tree_bits"]) if rneu else float("nan"),
-                "h_tree_neural_se": float(rneu["h_tree_se"]) if rneu else float("nan"),
-                "h_tree_neural_480_bits": float(rneu480["h_tree_bits"]) if rneu480 else float("nan"),
-                "h_tree_neural_480_se": float(rneu480["h_tree_se"]) if rneu480 else float("nan"),
+                "h_tree_neural_bits": _to_float_or_nan(rneu.get("h_tree_bits")) if rneu else float("nan"),
+                "h_tree_neural_se": _to_float_or_nan(rneu.get("h_tree_se")) if rneu else float("nan"),
+                "rel_neural_tree_mean": _to_float_or_nan(rneu.get("rel_tree_mean")) if rneu else float("nan"),
+                "rel_neural_tree_se": _to_float_or_nan(rneu.get("rel_tree_se")) if rneu else float("nan"),
+                "acc_neural_tree_mean": _to_float_or_nan(rneu.get("acc_tree_mean")) if rneu else float("nan"),
+                "acc_neural_tree_se": _to_float_or_nan(rneu.get("acc_tree_se")) if rneu else float("nan"),
+                "h_k1_neural_bits": _to_float_or_nan(rneu.get("h_k1_bits")) if rneu else float("nan"),
+                "h_k1_neural_se": _to_float_or_nan(rneu.get("h_k1_se")) if rneu else float("nan"),
+                "acc_k1_neural_mean": _to_float_or_nan(rneu.get("acc_k1_mean")) if rneu else float("nan"),
+                "h_k3_neural_bits": _to_float_or_nan(rneu.get("h_k3_bits")) if rneu else float("nan"),
+                "h_k3_neural_se": _to_float_or_nan(rneu.get("h_k3_se")) if rneu else float("nan"),
+                "acc_k3_neural_mean": _to_float_or_nan(rneu.get("acc_k3_mean")) if rneu else float("nan"),
+                "has_neural_phon": 1 if rneu_phon else 0,
+                "h_tree_neural_phon_bits": _to_float_or_nan(rneu_phon.get("h_tree_bits")) if rneu_phon else float("nan"),
+                "h_tree_neural_phon_se": _to_float_or_nan(rneu_phon.get("h_tree_se")) if rneu_phon else float("nan"),
+                "h_tree_neural_480_bits": _to_float_or_nan(rneu480.get("h_tree_bits")) if rneu480 else float("nan"),
+                "h_tree_neural_480_se": _to_float_or_nan(rneu480.get("h_tree_se")) if rneu480 else float("nan"),
                 "in_track1": t1.get("in_track1", 0),
                 "v_breadth_present": t1.get("v_breadth_present", None),
                 "v_breadth_coded": t1.get("v_breadth_coded", None),
@@ -896,12 +922,8 @@ def prepare_stage2_inputs(
         assert len({r["glottocode"] for r in lang_rows}) == len(lang_rows)
         write_rows_csv(lang_rows, out_dir / f"language_data_{pos}.csv", lang_cols, ndigits=6)
 
-        # Build two-level entrenchment table `lemma_freq_data_{pos}.csv`
-        lemma_by_uid: dict[str, list[dict[str, str]]] = defaultdict(list)
-        for lr in mgl_lemma_120:
-            if lr["unit_id"] in active_uid_to_gc:
-                lemma_by_uid[lr["unit_id"]].append(lr)
-
+        # Build two-level entrenchment tables `lemma_freq_data_{pos}.csv` (MGL) and
+        # `lemma_freq_data_neural_{pos}.csv` (Neural BiLSTM) using identical frequency matching
         lf_cols = [
             "glottocode", "unit_id", "pos", "lemma_id", "leakage_group_id",
             "n_distinct_forms", "h_tree_lemma", "rel_tree_lemma", "acc_tree_lemma",
@@ -910,58 +932,74 @@ def prepare_stage2_inputs(
             "is_attested", "n_cells_attested", "primary_freq_source",
             "c_log10_freq_within", "z_freq_within",
         ]
-        lf_rows: list[dict[str, object]] = []
-        n_langs_with_freq = 0
 
-        for uid, gc in sorted(active_uid_to_gc.items(), key=lambda kv: kv[1]):
+        freq_by_uid: dict[str, dict[str, dict[str, str]]] = {}
+        for uid in active_uid_to_gc:
             freq_file = paradigm_data_dir / "frequencies" / f"{uid}_freq.csv"
-            if not freq_file.exists():
-                continue
-            freq_by_lid = {r["lemma_id"]: r for r in _read_csv_optional(freq_file)}
-            matched_unit_rows: list[dict[str, object]] = []
-            for lr in lemma_by_uid.get(uid, []):
-                fr = freq_by_lid.get(lr["lemma_id"])
-                if fr is None:
-                    continue
-                tok = _to_float_or_nan(fr.get("freq_lemma_tokens"))
-                l10 = _to_float_or_nan(fr.get("log10_freq_lemma"))
-                if math.isnan(l10):
-                    continue
-                matched_unit_rows.append({
-                    "glottocode": gc,
-                    "unit_id": uid,
-                    "pos": pos,
-                    "lemma_id": lr["lemma_id"],
-                    "leakage_group_id": lr["leakage_group_id"],
-                    "n_distinct_forms": int(float(lr["n_distinct_forms"])),
-                    "h_tree_lemma": float(lr["h_tree_lemma"]),
-                    "rel_tree_lemma": float(lr["rel_tree_lemma"]),
-                    "acc_tree_lemma": float(lr["acc_tree_lemma"]),
-                    "h_k1_lemma": float(lr["h_k1_lemma"]),
-                    "h_k3_lemma": float(lr["h_k3_lemma"]),
-                    "freq_lemma_tokens": 0.0 if math.isnan(tok) else tok,
-                    "freq_lemma_pmw": _to_float_or_nan(fr.get("freq_lemma_pmw")),
-                    "log10_freq_lemma": l10,
-                    "is_attested": 1 if (not math.isnan(tok) and tok > 0.0) else 0,
-                    "n_cells_attested": _to_int_or_none(fr.get("n_cells_attested")) or 0,
-                    "primary_freq_source": fr.get("primary_freq_source", ""),
-                })
+            if freq_file.exists():
+                freq_by_uid[uid] = {r["lemma_id"]: r for r in _read_csv_optional(freq_file)}
 
-            # Require >= 10 frequency-matched lemmas and non-zero frequency variance within language
-            n_att = sum(int(r["is_attested"]) for r in matched_unit_rows)
-            if len(matched_unit_rows) >= 10 and n_att >= 5:
-                vals = np.array([float(r["log10_freq_lemma"]) for r in matched_unit_rows], dtype=np.float64)
-                sd_v = float(np.std(vals, ddof=1))
-                if sd_v > 1e-8:
-                    mu_v = float(np.mean(vals))
-                    for r in matched_unit_rows:
-                        fv = float(r["log10_freq_lemma"])
-                        r["c_log10_freq_within"] = fv - mu_v
-                        r["z_freq_within"] = (fv - mu_v) / sd_v
-                    lf_rows.extend(matched_unit_rows)
-                    n_langs_with_freq += 1
+        def _build_lemma_freq_rows(raw_lemmas: list[dict[str, str]]) -> tuple[list[dict[str, object]], int]:
+            lemma_by_uid: dict[str, list[dict[str, str]]] = defaultdict(list)
+            for lr in raw_lemmas:
+                if lr["unit_id"] in active_uid_to_gc:
+                    lemma_by_uid[lr["unit_id"]].append(lr)
 
+            rows_out: list[dict[str, object]] = []
+            n_langs_out = 0
+            for uid, gc in sorted(active_uid_to_gc.items(), key=lambda kv: kv[1]):
+                freq_by_lid = freq_by_uid.get(uid)
+                if freq_by_lid is None:
+                    continue
+                matched_unit_rows: list[dict[str, object]] = []
+                for lr in lemma_by_uid.get(uid, []):
+                    fr = freq_by_lid.get(lr["lemma_id"])
+                    if fr is None:
+                        continue
+                    tok = _to_float_or_nan(fr.get("freq_lemma_tokens"))
+                    l10 = _to_float_or_nan(fr.get("log10_freq_lemma"))
+                    if math.isnan(l10):
+                        continue
+                    matched_unit_rows.append({
+                        "glottocode": gc,
+                        "unit_id": uid,
+                        "pos": pos,
+                        "lemma_id": lr["lemma_id"],
+                        "leakage_group_id": lr["leakage_group_id"],
+                        "n_distinct_forms": int(float(lr["n_distinct_forms"])),
+                        "h_tree_lemma": float(lr["h_tree_lemma"]),
+                        "rel_tree_lemma": float(lr["rel_tree_lemma"]),
+                        "acc_tree_lemma": float(lr["acc_tree_lemma"]),
+                        "h_k1_lemma": float(lr["h_k1_lemma"]),
+                        "h_k3_lemma": float(lr["h_k3_lemma"]),
+                        "freq_lemma_tokens": 0.0 if math.isnan(tok) else tok,
+                        "freq_lemma_pmw": _to_float_or_nan(fr.get("freq_lemma_pmw")),
+                        "log10_freq_lemma": l10,
+                        "is_attested": 1 if (not math.isnan(tok) and tok > 0.0) else 0,
+                        "n_cells_attested": _to_int_or_none(fr.get("n_cells_attested")) or 0,
+                        "primary_freq_source": fr.get("primary_freq_source", ""),
+                    })
+
+                # Require >= 10 frequency-matched lemmas, >= 5 attested, and non-zero frequency variance
+                n_att = sum(int(r["is_attested"]) for r in matched_unit_rows)
+                if len(matched_unit_rows) >= 10 and n_att >= 5:
+                    vals = np.array([float(r["log10_freq_lemma"]) for r in matched_unit_rows], dtype=np.float64)
+                    sd_v = float(np.std(vals, ddof=1))
+                    if sd_v > 1e-8:
+                        mu_v = float(np.mean(vals))
+                        for r in matched_unit_rows:
+                            fv = float(r["log10_freq_lemma"])
+                            r["c_log10_freq_within"] = fv - mu_v
+                            r["z_freq_within"] = (fv - mu_v) / sd_v
+                        rows_out.extend(matched_unit_rows)
+                        n_langs_out += 1
+            return rows_out, n_langs_out
+
+        lf_rows, n_langs_with_freq = _build_lemma_freq_rows(mgl_lemma_120)
         write_rows_csv(lf_rows, out_dir / f"lemma_freq_data_{pos}.csv", lf_cols, ndigits=6)
+
+        lf_neu_rows, n_langs_with_freq_neu = _build_lemma_freq_rows(neu_lemma_120)
+        write_rows_csv(lf_neu_rows, out_dir / f"lemma_freq_data_neural_{pos}.csv", lf_cols, ndigits=6)
 
         prep_summary["pos"][pos] = {
             "n_languages_main": len(lang_rows),
@@ -981,6 +1019,7 @@ def prepare_stage2_inputs(
             "n_uniform480": sum(int(r["has_uniform480"]) for r in lang_rows),
             "n_topfreq120": sum(int(r["has_topfreq120"]) for r in lang_rows),
             "n_neural": sum(int(r["has_neural"]) for r in lang_rows),
+            "n_neural_phon": sum(int(r["has_neural_phon"]) for r in lang_rows),
             "n_track1_overlap": sum(int(r["in_track1"]) for r in lang_rows),
             "n_track1_domains": {
                 dom: sum(
@@ -992,6 +1031,8 @@ def prepare_stage2_inputs(
             },
             "n_languages_entrenchment": n_langs_with_freq,
             "n_lemmas_entrenchment": len(lf_rows),
+            "n_languages_entrenchment_neural": n_langs_with_freq_neu,
+            "n_lemmas_entrenchment_neural": len(lf_neu_rows),
             "pooled_per_individual_sd": pooled_sd,
         }
 
@@ -1045,9 +1086,10 @@ def build_smoke_test_inputs(workspace_dir: Path) -> Path:
     topf_rows = []
     neu_rows = []
     lemma_rows = []
+    neu_lemma_rows = []
 
     for pos in ("V", "N"):
-        for gc, sid, tier, n_avail, n_cells in fixture_langs:
+        for lang_i, (gc, sid, tier, n_avail, n_cells) in enumerate(fixture_langs):
             uid = f"{gc}_{pos}_orth"
             prov_rows.append({"source_id": sid, "priority_tier": tier})
             sum_rows.append({
@@ -1091,6 +1133,14 @@ def build_smoke_test_inputs(workspace_dir: Path) -> Path:
                 u480_rows.append({**base_u, "regime": "uniform480", "h_tree_bits": round(h_val * 0.88, 5)})
             topf_rows.append({**base_u, "regime": "topfreq120", "h_tree_bits": round(h_val * 1.06, 5)})
             neu_rows.append({**base_u, "model": "neural_monotonic", "h_tree_bits": round(h_val * 0.97, 5)})
+            if lang_i < 10:
+                neu_rows.append({
+                    **base_u,
+                    "unit_id": f"{gc}_{pos}_phon",
+                    "representation": "phon",
+                    "model": "neural_monotonic",
+                    "h_tree_bits": round(h_val * 0.94, 5),
+                })
 
             f_rows = []
             for l_idx in range(25):
@@ -1099,7 +1149,7 @@ def build_smoke_test_inputs(workspace_dir: Path) -> Path:
                 tok = float(rng.lognormal(mean=2.5, sigma=1.8)) if l_idx < 22 else 0.0
                 l10 = math.log10((tok + 1.0))
                 h_lem = max(0.01, h_val + 0.25 * (l10 - 1.2) + float(rng.normal(0.0, 0.25)))
-                lemma_rows.append({
+                lem_rec = {
                     "unit_id": uid,
                     "glottocode": gc,
                     "pos": pos,
@@ -1114,6 +1164,12 @@ def build_smoke_test_inputs(workspace_dir: Path) -> Path:
                     "acc_tree_lemma": 0.85,
                     "h_k1_lemma": round(h_lem * 1.1, 5),
                     "h_k3_lemma": round(h_lem * 0.85, 5),
+                }
+                lemma_rows.append(lem_rec)
+                neu_lemma_rows.append({
+                    **lem_rec,
+                    "model": "neural_monotonic",
+                    "h_tree_lemma": round(max(0.01, h_lem * 0.96), 5),
                 })
                 f_rows.append({
                     "unit_id": uid,
@@ -1139,6 +1195,7 @@ def build_smoke_test_inputs(workspace_dir: Path) -> Path:
     write_rows_csv(topf_rows, mgl_dir / "unit_outcomes_topfreq120.csv", list(topf_rows[0].keys()))
     write_rows_csv(lemma_rows, mgl_dir / "lemma_outcomes_uniform120.csv", list(lemma_rows[0].keys()))
     write_rows_csv(neu_rows, neu_dir / "unit_outcomes_uniform120.csv", list(neu_rows[0].keys()))
+    write_rows_csv(neu_lemma_rows, neu_dir / "lemma_outcomes_uniform120.csv", list(neu_lemma_rows[0].keys()))
 
     prepare_stage2_inputs(
         paradigm_data_dir=data_dir,
