@@ -1493,9 +1493,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     parser.add_argument(
         "--units",
-        nargs="+",
-        required=True,
-        help="One or more unit_ids (e.g. finn1318_N_orth ital1282_V_orth).",
+        nargs="*",
+        default=None,
+        help="Optional explicit list of unit_ids (defaults to all units in unit_summary.csv matching --regime).",
     )
     parser.add_argument(
         "--regime",
@@ -1543,10 +1543,27 @@ def main(argv: Sequence[str] | None = None) -> None:
     if use_cache:
         cache_dir.mkdir(parents=True, exist_ok=True)
 
+    split_dir_name = "splits_freq" if args.regime == "topfreq120" else "splits"
+    target_units: list[str]
+    if args.units:
+        target_units = list(args.units)
+    else:
+        summary_csv = args.data_dir / "unit_summary.csv"
+        if not summary_csv.is_file():
+            raise FileNotFoundError(f"unit_summary.csv not found at {summary_csv}; pass --units explicitly.")
+        with open(summary_csv, encoding="utf-8") as fs:
+            all_uids = [row["unit_id"] for row in csv.DictReader(fs)]
+        target_units = [
+            uid for uid in all_uids
+            if (args.data_dir / split_dir_name / f"{uid}_{args.regime}.csv").is_file()
+        ]
+        if not target_units:
+            raise ValueError(f"No split files found for regime={args.regime!r} under {args.data_dir / split_dir_name}.")
+
     unit_rows: list[dict[str, object]] = []
     lemma_rows: list[dict[str, object]] = []
 
-    for idx_u, uid in enumerate(args.units, 1):
+    for idx_u, uid in enumerate(target_units, 1):
         cached_u = cache_dir / f"{uid}_unit.csv"
         cached_l = cache_dir / f"{uid}_lemmas.csv"
         if use_cache and cached_u.exists() and cached_l.exists():
@@ -1560,7 +1577,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                 logger.info(
                     "[%d/%d] Loaded cached %s: H_tree=%s, Acc_tree=%s",
                     idx_u,
-                    len(args.units),
+                    len(target_units),
                     uid,
                     u_loaded[0]["h_tree_bits"],
                     u_loaded[0]["acc_tree_mean"],
@@ -1568,9 +1585,8 @@ def main(argv: Sequence[str] | None = None) -> None:
                 continue
 
         lex_path = args.data_dir / "lexicons" / f"{uid}.csv"
-        split_dir = "splits_freq" if args.regime == "topfreq120" else "splits"
-        split_path = args.data_dir / split_dir / f"{uid}_{args.regime}.csv"
-        logger.info("[%d/%d] Evaluating unit %s (%s) on device=%s ...", idx_u, len(args.units), uid, args.regime, cfg.device)
+        split_path = args.data_dir / split_dir_name / f"{uid}_{args.regime}.csv"
+        logger.info("[%d/%d] Evaluating unit %s (%s) on device=%s ...", idx_u, len(target_units), uid, args.regime, cfg.device)
         u_row, l_rows = evaluate_unit_neural(
             lex_path, split_path, regime=args.regime, cfg=cfg, max_draws=args.max_draws
         )

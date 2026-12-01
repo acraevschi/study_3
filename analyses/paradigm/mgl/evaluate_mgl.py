@@ -870,7 +870,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "--max-workers",
         type=int,
         default=1,
-        help="Process pool worker count (capped at coordinator grant <= 8; default 1).",
+        help="Process pool worker count (capped at <= 8; default 1).",
     )
     parser.add_argument(
         "--gamma",
