@@ -57,11 +57,11 @@ analyses/
 │   ├── ingestion/                <- Paradigm fetching, orthographic/NFC hygiene, cognate grouping, Malouf & splits
 │   ├── frequencies/              <- UD v2.15 / Leipzig / wordfreq fetching, EM homograph matching & topfreq120
 │   ├── mgl/                      <- Multi-Locus Autosegmental Vowel-Tier MGL evaluator
-│   ├── neural/                   <- 3-seed Hard-Monotonic Neural Transducer validator
+│   ├── neural/                   <- 3-seed Hard-Monotonic Neural BiLSTM Transducer (106 units)
 │   ├── stage2/                   <- Separate V & N prepare_stage2.py, fit_stage2.R, fit_entrenchment.R
 │   ├── data/                     <- SHA-256 manifests, unit_summary.csv, cell_maps/
 │   ├── results/                  <- Tracked MGL, Neural, Stage-2 & entrenchment summary CSVs
-│   └── figures/                  <- Publication figure suite (fig1..6_mgl_*.{png,pdf}, run_qc.R)
+│   └── figures/                  <- Publication figure suite (fig1..10, run_qc.R)
 │
 ├── ldl/                          <- Earlier/exploratory JudiLing.jl LDL/Wug pilot & ablation track
 │   ├── README.md                 <- Guide to linking LDL/Wug outcomes to analyses/common/
@@ -86,10 +86,12 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM
 BB_DRY=1 Rscript analyses/grambank/fit_stage2_bb.R
 SEM_DRY=1 Rscript analyses/grambank/latent_sem/fit_domain_sem.R
 
-# 3. Track 2 (Paradigm predictability): regenerate Stage-2 tables & validate Stage-2 + entrenchment Stan blocks
+# 3. Track 2 (Paradigm predictability): regenerate Stage-2 tables & validate MGL + BiLSTM Stan blocks
 .venv/bin/python analyses/paradigm/stage2/prepare_stage2.py
-PARA_DRY=1 Rscript analyses/paradigm/stage2/fit_stage2.R
-ENT_DRY=1 Rscript analyses/paradigm/stage2/fit_entrenchment.R
+PARA_DRY=1 Rscript analyses/paradigm/stage2/fit_stage2.R --learner=mgl
+PARA_DRY=1 Rscript analyses/paradigm/stage2/fit_stage2.R --learner=neural
+ENT_DRY=1 Rscript analyses/paradigm/stage2/fit_entrenchment.R --learner=mgl
+ENT_DRY=1 Rscript analyses/paradigm/stage2/fit_entrenchment.R --learner=neural
 ```
 
 *Note: Preserved earlier $N = 202$ Track 1 scripts (`baseline/fit.R`, `phylo_rates/prepare.R`, `latent_sem/{fit_latent,fit_irreg13_mb2pl,fit_synthesis}.R`) targeted the pre-v2 `38`-item (`cat12`/`flex26`/`irreg13`) schema from commit `e082562` and are not part of the active verification commands above; see [`grambank/README.md`](grambank/README.md) for details.*

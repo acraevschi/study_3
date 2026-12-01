@@ -5,7 +5,7 @@ Reproducible cross-linguistic repository testing whether population-genetic admi
 1. **Track 1 — Typological Inflectional Complexity ([`analyses/grambank/`](analyses/grambank/README.md)):**
    Harmonized five-domain typological architecture built from **Grambank v1.0.3** and **GeLaTo** across **$N = 225$ linked languages** (`60` Glottolog v5.3 families, `364` `main` populations, `3,166` genotyped individuals; `189` languages / `300` populations / `2,629` individuals under `strict` links), separating `29` clean binary morphological features (`5,411` observations, plus `151` non-morphological documentation-coverage control features) into **Verb breadth** (`v_breadth`, $k=9$), **Noun breadth** (`n_breadth`, $k=5$), domain-conditioned **Verb irregularity** (`v_irreg`, $k=5$), domain-conditioned **Noun irregularity** (`n_irreg`, $k=3$), and **Contextual NP agreement** (`np_agr`, $k=7$). Evaluates fixed-reference cross-family admixture (`f3_fixed`, $n_A \ge 3$ primary and $n_A \ge 5$ sensitivity, plus Block-2 genetic, phylogenetic, demographic, and sample robustness checks) via focal item-level **2PL IRT-SEMs & joint within-POS 2-factor SEMs** (`latent_sem/fit_domain_sem.R`, `64` models), **two-stage Berkson Beta-Binomial regressions** (`fit_stage2_bb.R`, `108` models), and a six-figure publication suite (`figures/make_fig1..6*.R`). Earlier exploratory $N = 202$ (`38`-item `cat12`/`flex26`/`irreg13`, ADMIXTURE `.Q` / `f3k_est_pos`) stages are preserved in `analyses/grambank/{baseline/, phylo_rates/, latent_sem/{fit_latent,fit_irreg13_mb2pl,fit_synthesis}.R}` for provenance.
 2. **Track 2 — Morphological Paradigm Predictability / *i-Complexity* ([`analyses/paradigm/`](analyses/paradigm/README.md)):**
-   Cross-validated conditional cross-entropy ($H_{\text{tree}}$ in bits) of predicting inflected wordforms across **`56` GeLaTo-linked languages** (`106` paradigm units: `94` orthographic + `12` Gold phonemic IPA; `12` Glottolog v5.3 families), evaluated with a zero-language-tuned **Multi-Locus Autosegmental Vowel-Tier Minimal Generalization Learner (MGL)** across four regimes (`uniform120`, `uniform120_malouf`, `topfreq120`, `uniform480`) and validated against a **3-seed Hard-Monotonic Neural Transducer** (`12` typologically diverse units). Links paradigm predictability to `f3_fixed` via strictly separated Verb (`V`) and Noun (`N`) Stage-2 precision-weighted phylogenetic + 3D spherical GP Berkson regressions (`stage2/fit_stage2.R`), two-level within-language token-frequency entrenchment & `Admixture × Frequency` interaction models across `45,844` lemmas (`stage2/fit_entrenchment.R`), and a six-figure publication suite (`figures/make_fig1..6*.R`). Earlier `JudiLing.jl` Linear Discriminative Learning (LDL / Wug) pilot and ablation infrastructure is preserved in `morph_ldl/`, `julia/`, and [`analyses/ldl/`](analyses/ldl/README.md).
+   Cross-validated conditional cross-entropy ($H_{\text{tree}}$ in bits) of predicting inflected wordforms across **`56` GeLaTo-linked languages** (`106` paradigm units: `94` orthographic + `12` Gold phonemic IPA; `12` Glottolog v5.3 families), evaluated symmetrically by a zero-language-tuned **Multi-Locus Autosegmental Vowel-Tier Minimal Generalization Learner (MGL)** across four regimes (`uniform120`, `uniform120_malouf`, `topfreq120`, `uniform480`) and a **3-seed Hard-Monotonic Neural BiLSTM Transducer** across all `106` `uniform120` units ($r = 0.84, \rho = 0.88$). Links paradigm predictability from both learners (`--learner=mgl|neural`) to `f3_fixed` via strictly separated Verb (`V`) and Noun (`N`) Stage-2 precision-weighted phylogenetic + 3D spherical GP Berkson regressions (`stage2/fit_stage2.R`), two-level within-language token-frequency entrenchment & `Admixture × Frequency` interaction models across `45,844` lemmas (`stage2/fit_entrenchment.R`), and a ten-figure publication suite (`figures/make_fig1..10*.R`). Earlier `JudiLing.jl` Linear Discriminative Learning (LDL / Wug) pilot and ablation infrastructure is preserved in `morph_ldl/`, `julia/`, and [`analyses/ldl/`](analyses/ldl/README.md).
 
 ---
 
@@ -19,7 +19,7 @@ Reproducible cross-linguistic repository testing whether population-genetic admi
 | [`analyses/grambank/figures/README.md`](analyses/grambank/figures/README.md) | Track 1 publication figures (`fig1..6`), captions, alt text, and standalone CSV fallback |
 | [`analyses/paradigm/README.md`](analyses/paradigm/README.md) | Track 2 (`paradigm/`): MGL & Neural *i-complexity* pipelines, reproduction commands, and headline Stage-2 & entrenchment tables |
 | [`analyses/paradigm/stage2/README.md`](analyses/paradigm/stage2/README.md) | Track 2 Stage-2 Berkson `f3_fixed` regressions, equivalence (`BF_01`/ROPE), sampler notes, and frequency-entrenchment models |
-| [`analyses/paradigm/figures/README.md`](analyses/paradigm/figures/README.md) | Track 2 publication figures (`fig1..6`), captions, alt text, and standalone CSV fallback |
+| [`analyses/paradigm/figures/README.md`](analyses/paradigm/figures/README.md) | Track 2 publication figures (`fig1..10`), captions, alt text, and standalone CSV fallback |
 | [`analyses/ldl/README.md`](analyses/ldl/README.md) | Earlier/exploratory `JudiLing.jl` LDL/Wug pilot & ablation (`analyses/ldl/ablation/README.md`) |
 | [`docs/TYPOLOGY.md`](docs/TYPOLOGY.md) | Upstream GeLaTo linkage rules, decision sheet (`morph_ldl/data/gelato_link_review.csv`), and Grambank curation |
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | Upstream `morph_ldl` / `pcfp_v2` pilot specification (estimand, CV, metrics, uncertainty) |
@@ -50,15 +50,18 @@ python3 -m venv .venv
 BB_DRY=1 Rscript analyses/grambank/fit_stage2_bb.R
 SEM_DRY=1 Rscript analyses/grambank/latent_sem/fit_domain_sem.R
 
-# 5. Validate Track 2 (Stage-2 data prep, Berkson regression & frequency-entrenchment dry runs)
+# 5. Validate Track 2 (Stage-2 data prep, MGL & BiLSTM Berkson regression & frequency-entrenchment dry runs)
 .venv/bin/python analyses/paradigm/stage2/prepare_stage2.py
-PARA_DRY=1 Rscript analyses/paradigm/stage2/fit_stage2.R
-ENT_DRY=1 Rscript analyses/paradigm/stage2/fit_entrenchment.R
+PARA_DRY=1 Rscript analyses/paradigm/stage2/fit_stage2.R --learner=mgl
+PARA_DRY=1 Rscript analyses/paradigm/stage2/fit_stage2.R --learner=neural
+ENT_DRY=1 Rscript analyses/paradigm/stage2/fit_entrenchment.R --learner=mgl
+ENT_DRY=1 Rscript analyses/paradigm/stage2/fit_entrenchment.R --learner=neural
 
 # 6. Reproduce publication figures from tracked summary CSVs without local .rds fits
 FORCE_CSV_FALLBACK=1 Rscript analyses/grambank/figures/make_fig6_grambank_maximal_effects.R
 FORCE_CSV_FALLBACK=1 Rscript analyses/paradigm/figures/make_fig5_mgl_frequency_entrenchment.R
 FORCE_CSV_FALLBACK=1 Rscript analyses/paradigm/figures/make_fig6_mgl_maximal_effects.R
+FORCE_CSV_FALLBACK=1 Rscript analyses/paradigm/figures/make_fig10_mgl_vs_lstm_regressions.R
 ```
 
 *Optional — upstream `morph_ldl` / `pcfp_v2` pilot (requires Julia 1.12, JudiLing 1.0.1):*
@@ -95,10 +98,10 @@ study_3/
 │   │   ├── ingestion/                        <- Programmatic paradigm acquisition, cognate grouping, Malouf & splits
 │   │   ├── frequencies/                      <- Open-corpus token frequency acquisition & EM homograph matching
 │   │   ├── mgl/                              <- Multi-Locus Autosegmental Vowel-Tier MGL evaluator
-│   │   ├── neural/                           <- 3-seed Hard-Monotonic Neural Transducer validator
+│   │   ├── neural/                           <- 3-seed Hard-Monotonic Neural BiLSTM Transducer (106 units)
 │   │   ├── stage2/                           <- Separate V & N Berkson Stage-2 f3_fixed & entrenchment pipelines
 │   │   ├── data/ / results/                  <- Provenance manifests, unit outcomes, Stage-2 & entrenchment CSVs
-│   │   └── figures/                          <- Track 2 publication figures (fig1..6) & visual QC
+│   │   └── figures/                          <- Track 2 publication figures (fig1..10) & visual QC
 │   ├── ldl/                                  <- Earlier JudiLing.jl LDL/Wug pilot & ablation (ablation/)
 │   └── gelato_feasibility_2026_10_01/        <- GeLaTo feasibility audit & cached third-party genetic/tree archives
 │

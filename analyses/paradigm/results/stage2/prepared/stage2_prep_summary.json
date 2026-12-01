@@ -29,7 +29,8 @@
       "n_has_area": 44,
       "n_uniform480": 24,
       "n_topfreq120": 32,
-      "n_neural": 9,
+      "n_neural": 45,
+      "n_neural_phon": 7,
       "n_track1_overlap": 35,
       "n_track1_domains": {
         "v_breadth": 35,
@@ -40,6 +41,8 @@
       },
       "n_languages_entrenchment": 44,
       "n_lemmas_entrenchment": 21078,
+      "n_languages_entrenchment_neural": 44,
+      "n_lemmas_entrenchment_neural": 21078,
       "pooled_per_individual_sd": {
         "pop_ent": 0.06376870649526808,
         "het": 0.01427480386246844,
@@ -77,7 +80,8 @@
       "n_has_area": 49,
       "n_uniform480": 37,
       "n_topfreq120": 42,
-      "n_neural": 3,
+      "n_neural": 49,
+      "n_neural_phon": 5,
       "n_track1_overlap": 38,
       "n_track1_domains": {
         "v_breadth": 38,
@@ -88,6 +92,8 @@
       },
       "n_languages_entrenchment": 46,
       "n_lemmas_entrenchment": 26956,
+      "n_languages_entrenchment_neural": 46,
+      "n_lemmas_entrenchment_neural": 26956,
       "pooled_per_individual_sd": {
         "pop_ent": 0.06424824109558554,
         "het": 0.014280582689638468,

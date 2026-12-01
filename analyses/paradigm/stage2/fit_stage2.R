@@ -19,6 +19,7 @@
 # Environment variables:
 #   PARA_DRY=1:          build Stan code & data for every Stage-1 and Stage-2 model; sample nothing
 #   PARA_SMOKE=1:        fast 400-iteration 2-chain smoke fit
+#   PARA_LEARNER=mgl:    paradigm learner ('mgl' or 'neural', or --learner=mgl|neural; default mgl)
 #   PARA_CORES=4:        dynamic CPU core budget across chains/workers (or --cores=N; default 4)
 #   PARA_THREADS=1:      within-chain Stan threads (or --threads=N; default 1)
 #   PARA_POS=V,N:        POS pipelines to run (default: V,N)
@@ -67,6 +68,11 @@ parse_cli_int <- function(flag_name, default_val = NA_integer_) {
     val <- suppressWarnings(as.integer(sub(paste0("^--", flag_name, "="), "", hit[length(hit)])))
     if (is.finite(val) && val >= 1L) return(val)
   }
+  idx <- which(args == paste0("--", flag_name))
+  if (length(idx) > 0L && idx[length(idx)] < length(args)) {
+    val <- suppressWarnings(as.integer(trimws(args[idx[length(idx)] + 1L])))
+    if (is.finite(val) && val >= 1L) return(val)
+  }
   default_val
 }
 
@@ -87,6 +93,15 @@ parse_cli_str <- function(flag_name, default_val = "") {
 
 dry <- nzchar(Sys.getenv("PARA_DRY"))
 smoke <- nzchar(Sys.getenv("PARA_SMOKE"))
+
+learner_env <- Sys.getenv("PARA_LEARNER", "")
+LEARNER <- tolower(trimws(if (nzchar(learner_env)) learner_env else parse_cli_str("learner", "mgl")))
+stopifnot(LEARNER %in% c("mgl", "neural"))
+PRIMARY_Y <- if (LEARNER == "neural") "h_tree_neural_bits" else "h_tree_bits"
+PRIMARY_SE <- if (LEARNER == "neural") "h_tree_neural_se" else "h_tree_se"
+S2_PREFIX <- if (LEARNER == "neural") "s2_neu_" else "s2_"
+RESULTS_STEM <- if (LEARNER == "neural") "stage2_neural_results_" else "stage2_results_"
+ANAT_CSV_NAME <- if (LEARNER == "neural") "maximal_neural_anatomy_summary.csv" else "maximal_anatomy_summary.csv"
 
 cores_env <- Sys.getenv("PARA_CORES", "")
 CORES <- max(1L, as.integer(if (nzchar(cores_env)) cores_env else parse_cli_int("cores", 4L)))
@@ -590,7 +605,7 @@ run_stage2_berkson_subfit <- function(job) {
 run_berkson_20draw_check <- function(
   pos_code, set_name, min_n_ind, measure_name, dd_base, eta_draws_mat, A_grafen
 ) {
-  spec_name <- paste0("s2_", pos_code, "__", set_name, "__berkson_20draw__", measure_name, "_PS")
+  spec_name <- paste0(S2_PREFIX, pos_code, "__", set_name, "__berkson_20draw__", measure_name, "_PS")
   langs <- dd_base$glottocode
   if (!all(langs %in% colnames(eta_draws_mat))) return(NULL)
   eta_sub <- eta_draws_mat[, langs, drop = FALSE]
@@ -656,7 +671,7 @@ run_berkson_20draw_check <- function(
 
   base_info <- list(
     name = spec_name, pos = pos_code, block = "block2", set = set_name,
-    min_n_ind = min_n_ind, spec_group = "berkson_20draw", outcome = "h_tree_bits",
+    min_n_ind = min_n_ind, spec_group = "berkson_20draw", outcome = PRIMARY_Y,
     measure = measure_name, ctrl = "PS", xmode = sprintf("berkson_%ddraw", n_d),
     n_lang = nrow(dd_base), formula = form_str
   )
@@ -714,10 +729,15 @@ run_pos_pipeline <- function(pos_code) {
   stopifnot(!any(duplicated(d0$glottocode)))
   stopifnot(!("mean_token_freq" %in% names(d0)))
 
-  # Bounded logit-reliability outcome + delta-method SE
+  # Bounded logit-reliability outcome + delta-method SE (MGL & Neural)
   rel_clip <- pmin(pmax(as.numeric(d0$rel_tree_mean), 1e-3), 1.0 - 1e-3)
   d0$logit_rel_tree <- qlogis(rel_clip)
   d0$logit_rel_tree_se <- as.numeric(d0$rel_tree_se) / pmax(rel_clip * (1.0 - rel_clip), 0.02)
+  if ("rel_neural_tree_mean" %in% names(d0) && "rel_neural_tree_se" %in% names(d0)) {
+    rel_n_clip <- pmin(pmax(as.numeric(d0$rel_neural_tree_mean), 1e-3), 1.0 - 1e-3)
+    d0$logit_rel_neural_tree <- qlogis(rel_n_clip)
+    d0$logit_rel_neural_tree_se <- as.numeric(d0$rel_neural_tree_se) / pmax(rel_n_clip * (1.0 - rel_n_clip), 0.02)
+  }
 
   to_rad <- pi / 180.0
   d0$sx <- cos(d0$lat * to_rad) * cos(d0$lon * to_rad)
@@ -815,7 +835,7 @@ run_pos_pipeline <- function(pos_code) {
         if (has_space) " + gp(sx, sy, sz)" else ""
       )
       return(list(
-        name = paste0("s2_", pos_code, "__", set_name, "__", spec_group, "__", out_col, "__none_", eff_ctrl),
+        name = paste0(S2_PREFIX, pos_code, "__", set_name, "__", spec_group, "__", out_col, "__none_", eff_ctrl),
         pos = pos_code, block = block_label, set = set_name, min_n_ind = as.integer(min_n_ind),
         spec_group = spec_group, outcome = out_col, measure = "none",
         ctrl = eff_ctrl, xmode = "none",
@@ -899,7 +919,7 @@ run_pos_pipeline <- function(pos_code) {
     n_tag <- if (as.integer(min_n_ind) != PRIMARY_MIN_N) paste0("_n", as.integer(min_n_ind)) else ""
 
     list(
-      name = paste0("s2_", pos_code, "__", set_name, n_tag, "__", spec_group, "__", out_col, "__", measure_name, "_", eff_ctrl),
+      name = paste0(S2_PREFIX, pos_code, "__", set_name, n_tag, "__", spec_group, "__", out_col, "__", measure_name, "_", eff_ctrl),
       pos = pos_code, block = block_label, set = set_name, min_n_ind = as.integer(min_n_ind),
       spec_group = spec_group, outcome = out_col, measure = measure_name,
       ctrl = eff_ctrl, xmode = xmode,
@@ -933,40 +953,40 @@ run_pos_pipeline <- function(pos_code) {
       for (m in measures_active) {
         sp_max <- make_spec(
           d_set, pop_set, "block1", "main", PRIMARY_MIN_N, "maximal",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
         )
         push_spec(sp_max)
         push_spec(make_spec(
           d_set, pop_set, "block1", "main", PRIMARY_MIN_N, "loo_no_space",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "P",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "P",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
         ))
         push_spec(make_spec(
           d_set, pop_set, "block1", "main", PRIMARY_MIN_N, "loo_no_cdist",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = FALSE, use_lexprov = TRUE
         ))
         push_spec(make_spec(
           d_set, pop_set, "block1", "main", PRIMARY_MIN_N, "loo_no_demog",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = FALSE, use_cdist = TRUE, use_lexprov = TRUE
         ))
         push_spec(make_spec(
           d_set, pop_set, "block1", "main", PRIMARY_MIN_N, "loo_no_lexprov",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = FALSE
         ))
         push_spec(make_spec(
           d_set, pop_set, "block1", "main", PRIMARY_MIN_N, "mundlak_wb",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
           xmode = "plain_mundlak"
         ))
         if (m == primary_m) {
           push_spec(make_spec(
             d_set, pop_set, "block1", "main", PRIMARY_MIN_N, "null_baseline",
-            "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
             xmode = "none"
           ))
@@ -975,12 +995,12 @@ run_pos_pipeline <- function(pos_code) {
         # --- BLOCK 2A: Sample, Cutoff, Links, Phylogeny & Inner Asia Checks ------------------
         push_spec(make_spec(
           d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "full_sample_PS",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = FALSE, use_demog = FALSE, use_cdist = TRUE, use_lexprov = TRUE
         ))
         push_spec(make_spec(
           d_set, pop_set, "block2", "main", SENS_MIN_N, "cutoff_n5",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
         ))
 
@@ -988,7 +1008,7 @@ run_pos_pipeline <- function(pos_code) {
         pop_strict <- pop0[pop0$in_strict == 1L & pop0$glottocode %in% d_strict$glottocode, , drop = FALSE]
         push_spec(make_spec(
           d_strict, pop_strict, "block2", "strict", PRIMARY_MIN_N, "strict_links",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
         ))
 
@@ -1008,13 +1028,13 @@ run_pos_pipeline <- function(pos_code) {
             bk_ctrl_crown <- if (nrow(d_bk_raw) >= 20L) "PS_bouckaert_crown" else "P_bouckaert_crown"
             push_spec(make_spec(
               d_bk_raw, pop_set, "block2", "main", PRIMARY_MIN_N, "bouckaert_stem",
-              "h_tree_bits", "h_tree_se", m, ctrl_mode = bk_ctrl_stem,
+              PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = bk_ctrl_stem,
               require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
               custom_A = A_bk_stem
             ))
             push_spec(make_spec(
               d_bk_raw, pop_set, "block2", "main", PRIMARY_MIN_N, "bouckaert_crown",
-              "h_tree_bits", "h_tree_se", m, ctrl_mode = bk_ctrl_crown,
+              PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = bk_ctrl_crown,
               require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
               custom_A = A_bk_crown, extra_re = " + (1 | fam_eff)"
             ))
@@ -1025,21 +1045,31 @@ run_pos_pipeline <- function(pos_code) {
                          d_set$family_id %in% c("turk1311", "mong1329", "tung1282")), , drop = FALSE]
         push_spec(make_spec(
           d_nia, pop_set, "block2", "main", PRIMARY_MIN_N, "no_inner_asia",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
         ))
 
         # --- BLOCK 2B: Learner, Regime & Metric Robustness Checks ----------------------------
-        sec_specs <- list(
-          list(grp = "tier2_uniform480", y = "h_tree_480_bits",     se = "h_tree_480_se",     min_n = 6L),
-          list(grp = "topfreq120",       y = "h_tree_topfreq_bits", se = "h_tree_topfreq_se", min_n = 6L),
-          list(grp = "pcfp_k1",          y = "h_k1_bits",           se = "h_k1_se",           min_n = 6L),
-          list(grp = "pcfp_k3",          y = "h_k3_bits",           se = "h_k3_se",           min_n = 6L),
-          list(grp = "reliability",      y = "logit_rel_tree",      se = "logit_rel_tree_se", min_n = 6L),
-          list(grp = "malouf_harmony",   y = "h_tree_malouf_bits",  se = "h_tree_malouf_se",  min_n = 6L),
-          list(grp = "gold_ipa",         y = "h_tree_phon_bits",    se = "h_tree_phon_se",    min_n = 8L),
-          list(grp = "neural_monotonic", y = "h_tree_neural_bits",  se = "h_tree_neural_se",  min_n = 6L)
-        )
+        sec_specs <- if (LEARNER == "neural") {
+          list(
+            list(grp = "pcfp_k1",       y = "h_k1_neural_bits",        se = "h_k1_neural_se",        min_n = 6L),
+            list(grp = "pcfp_k3",       y = "h_k3_neural_bits",        se = "h_k3_neural_se",        min_n = 6L),
+            list(grp = "reliability",   y = "logit_rel_neural_tree",   se = "logit_rel_neural_tree_se", min_n = 6L),
+            list(grp = "gold_ipa",      y = "h_tree_neural_phon_bits", se = "h_tree_neural_phon_se", min_n = 8L),
+            list(grp = "mgl_reference", y = "h_tree_bits",             se = "h_tree_se",             min_n = 6L)
+          )
+        } else {
+          list(
+            list(grp = "tier2_uniform480", y = "h_tree_480_bits",     se = "h_tree_480_se",     min_n = 6L),
+            list(grp = "topfreq120",       y = "h_tree_topfreq_bits", se = "h_tree_topfreq_se", min_n = 6L),
+            list(grp = "pcfp_k1",          y = "h_k1_bits",           se = "h_k1_se",           min_n = 6L),
+            list(grp = "pcfp_k3",          y = "h_k3_bits",           se = "h_k3_se",           min_n = 6L),
+            list(grp = "reliability",      y = "logit_rel_tree",      se = "logit_rel_tree_se", min_n = 6L),
+            list(grp = "malouf_harmony",   y = "h_tree_malouf_bits",  se = "h_tree_malouf_se",  min_n = 6L),
+            list(grp = "gold_ipa",         y = "h_tree_phon_bits",    se = "h_tree_phon_se",    min_n = 8L),
+            list(grp = "neural_monotonic", y = "h_tree_neural_bits",  se = "h_tree_neural_se",  min_n = 6L)
+          )
+        }
         for (sc in sec_specs) {
           if (sc$y %in% names(d_set)) {
             push_spec(make_spec(
@@ -1055,33 +1085,33 @@ run_pos_pipeline <- function(pos_code) {
         if (m == "f3_fixed") {
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "f3_all_fixed",
-            "h_tree_bits", "h_tree_se", "f3_all_fixed", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_all_fixed", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
           ))
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "f3_fixed_iso",
-            "h_tree_bits", "h_tree_se", "f3_fixed_iso", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_fixed_iso", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
           ))
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "f3_fixed_maxp",
-            "h_tree_bits", "h_tree_se", "f3_fixed_maxp", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_fixed_maxp", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
           ))
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "f3_fixed_raw",
-            "h_tree_bits", "h_tree_se", "f3_fixed_raw", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_fixed_raw", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
             use_med_fst = TRUE
           ))
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "f4_est",
-            "h_tree_bits", "h_tree_se", "f4_est", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f4_est", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
           ))
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "neigh_flow_out",
-            "h_tree_bits", "h_tree_se", "neigh_flow_out", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "neigh_flow_out", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
             use_med_fst = TRUE
           ))
@@ -1092,23 +1122,23 @@ run_pos_pipeline <- function(pos_code) {
 
           push_spec(make_spec(
             d_no_rega, pop_set, "block2", "main", PRIMARY_MIN_N, "drop_regime_a",
-            "h_tree_bits", "h_tree_se", "f3_fixed", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_fixed", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
           ))
           push_spec(make_spec(
             d_no_regb, pop_set, "block2", "main", PRIMARY_MIN_N, "drop_regime_b",
-            "h_tree_bits", "h_tree_se", "f3_fixed", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_fixed", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
           ))
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "plus_regime_b",
-            "h_tree_bits", "h_tree_se", "f3_fixed", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_fixed", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
             use_regime_b = TRUE
           ))
           push_spec(make_spec(
             d_set, pop_set, "block2", "main", PRIMARY_MIN_N, "me_baseline",
-            "h_tree_bits", "h_tree_se", "f3_fixed", ctrl_mode = "PS",
+            PRIMARY_Y, PRIMARY_SE, "f3_fixed", ctrl_mode = "PS",
             require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE,
             xmode = "me"
           ))
@@ -1126,7 +1156,7 @@ run_pos_pipeline <- function(pos_code) {
       for (m in measures_active) {
         push_spec(make_spec(
           d_set, pop_set, "block2", set_name, PRIMARY_MIN_N, "link_sensitivity",
-          "h_tree_bits", "h_tree_se", m, ctrl_mode = "PS",
+          PRIMARY_Y, PRIMARY_SE, m, ctrl_mode = "PS",
           require_demog = TRUE, use_demog = TRUE, use_cdist = TRUE, use_lexprov = TRUE
         ))
       }
@@ -1134,10 +1164,11 @@ run_pos_pipeline <- function(pos_code) {
   }
 
   # Save Stage-1 exposures & diagnostics (grouped by set and cutoff) when not in dry mode
-  if (!dry && length(ls(envir = s1_cache)) > 0L) {
+  expo_all_path <- file.path(res_dir, sprintf("exposure_all_%s.csv", pos_code))
+  if (!dry && length(ls(envir = s1_cache)) > 0L && (LEARNER == "mgl" || !file.exists(expo_all_path))) {
     all_e <- do.call(rbind, mget(ls(envir = s1_cache), envir = s1_cache))
     all_diag <- do.call(rbind, s1_diag_list)
-    write.csv(all_e, file.path(res_dir, sprintf("exposure_all_%s.csv", pos_code)), row.names = FALSE)
+    write.csv(all_e, expo_all_path, row.names = FALSE)
     write.csv(all_diag, file.path(res_dir, sprintf("stage1_diagnostics_%s.csv", pos_code)), row.names = FALSE)
     e_main_n3 <- all_e[all_e$set == "main" & all_e$min_n_ind == PRIMARY_MIN_N, , drop = FALSE]
     if (nrow(e_main_n3) > 0L) {
@@ -1194,7 +1225,7 @@ run_pos_pipeline <- function(pos_code) {
     stop("PARA_DRY validation failed on ", length(errs), " model(s) for POS=", pos_code)
   }
   ok_res <- Filter(function(r) is.list(r) && is.null(r$error), res_all)
-  message(format(Sys.time(), "%H:%M"), " [POS=", pos_code, "] ",
+  message(format(Sys.time(), "%H:%M"), " [LEARNER=", LEARNER, " POS=", pos_code, "] ",
           length(ok_res), " models ", if (dry) "validated (DRY)" else "completed")
 
   if (length(ok_res) > 0L) {
@@ -1204,11 +1235,113 @@ run_pos_pipeline <- function(pos_code) {
         if (!is.null(r[[k]]) && length(r[[k]]) == 1L) r[[k]] else NA
       }), stringsAsFactors = FALSE)
     }))
-    out_file <- file.path(res_dir, paste0("stage2_results_", pos_code, if (dry) "_dry" else "", ".csv"))
+    out_file <- file.path(res_dir, paste0(RESULTS_STEM, pos_code, if (dry) "_dry" else "", ".csv"))
     write.csv(tab_pos, out_file, row.names = FALSE)
     return(tab_pos)
   }
   NULL
+}
+
+# --- Maximal Model Anatomy Summary Export (Standalone Figure & Table CSV) ---------------------
+
+export_maximal_anatomy_summary <- function() {
+  if (dry || smoke || !all(c("V", "N") %in% pos_list)) return(invisible(NULL))
+  primary_m <- measures_active[1]
+  fit_v_f <- file.path(fits_dir, paste0(S2_PREFIX, "V__main__maximal__", PRIMARY_Y, "__", primary_m, "_PS.rds"))
+  fit_n_f <- file.path(fits_dir, paste0(S2_PREFIX, "N__main__maximal__", PRIMARY_Y, "__", primary_m, "_PS.rds"))
+  if (!file.exists(fit_v_f) || !file.exists(fit_n_f)) return(invisible(NULL))
+
+  summarize_vec <- function(v, section, pos, n_lang, term, label, d_km = NA_real_) {
+    v <- as.numeric(v)
+    data.frame(
+      section    = section,
+      pos        = pos,
+      n_lang     = as.integer(n_lang),
+      term       = term,
+      label      = label,
+      d_km       = as.numeric(d_km),
+      mean       = mean(v),
+      sd         = sd(v),
+      median     = unname(quantile(v, 0.50)),
+      q025       = unname(quantile(v, 0.025)),
+      q10        = unname(quantile(v, 0.10)),
+      q90        = unname(quantile(v, 0.90)),
+      q975       = unname(quantile(v, 0.975)),
+      p_gt0      = mean(v > 0),
+      p_lt0      = mean(v < 0),
+      p_rope_015 = mean(abs(v) <= ROPE_HALF_WIDTH),
+      stringsAsFactors = FALSE
+    )
+  }
+
+  extract_pos_anatomy <- function(fit_path, pos_lbl) {
+    fit <- readRDS(fit_path)
+    sd_dat <- brms::standata(fit)
+    n_lang <- nrow(fit$data)
+
+    dmax_stan <- as.numeric(sd_dat$dmax_1)
+    dr <- posterior::as_draws_df(fit)
+    out <- list()
+
+    fixed_defs <- list(
+      list(sec = "fixed_slope", term = "b_x",                   lbl = "Cross-family f3"),
+      list(sec = "fixed_slope", term = "b_z_pop",               lbl = "Speaker population (log)"),
+      list(sec = "fixed_slope", term = "b_z_area",              lbl = "Geographic area (log)"),
+      list(sec = "fixed_slope", term = "b_z_log_C_distinct",    lbl = "Paradigm size (log |C|)"),
+      list(sec = "fixed_slope", term = "b_z_log_navail",        lbl = "Available lexicon (log N)"),
+      list(sec = "fixed_prov",  term = "b_source_provparalex",  lbl = "Source: Paralex"),
+      list(sec = "fixed_prov",  term = "b_source_provunimorph", lbl = "Source: UniMorph")
+    )
+    for (fd in fixed_defs) {
+      if (fd$term %in% names(dr)) {
+        out[[length(out) + 1L]] <- summarize_vec(dr[[fd$term]], fd$sec, pos_lbl, n_lang, fd$term, fd$lbl)
+      }
+    }
+
+    se2_bar <- mean(fit$data$se_y^2)
+    v_phy <- dr$sd_lang__Intercept^2
+    v_gp  <- dr$sdgp_gpsxsysz^2
+    v_res <- dr$sigma^2
+    v_se  <- rep(se2_bar, nrow(dr))
+    v_tot <- v_phy + v_gp + v_res + v_se
+
+    var_defs <- list(
+      list(term = "var_phylo", lbl = "Phylogeny",         v = 100 * v_phy / v_tot, sd_term = "sd_phylo", sd_v = dr$sd_lang__Intercept),
+      list(term = "var_gp",    lbl = "Spatial GP",        v = 100 * v_gp  / v_tot, sd_term = "sd_gp",    sd_v = dr$sdgp_gpsxsysz),
+      list(term = "var_resid", lbl = "Language residual", v = 100 * v_res / v_tot, sd_term = "sd_resid", sd_v = dr$sigma),
+      list(term = "var_cv_se", lbl = "CV measurement SE", v = 100 * v_se  / v_tot, sd_term = "sd_cv_se", sd_v = sqrt(v_se))
+    )
+    for (vd in var_defs) {
+      out[[length(out) + 1L]] <- summarize_vec(vd$v,    "variance_share", pos_lbl, n_lang, vd$term,    vd$lbl)
+      out[[length(out) + 1L]] <- summarize_vec(vd$sd_v, "variance_sd",    pos_lbl, n_lang, vd$sd_term, vd$lbl)
+    }
+
+    earth_r_km <- 6371.0
+    lsc <- dr$lscale_gpsxsysz
+    d_chord_50 <- dmax_stan * lsc * sqrt(2 * log(2))
+    d50_km <- 2 * earth_r_km * asin(pmin(1.0, d_chord_50 / 2))
+
+    out[[length(out) + 1L]] <- summarize_vec(rep(dmax_stan, nrow(dr)), "gp_param", pos_lbl, n_lang, "dmax_chord", "Max unit-sphere chord")
+    out[[length(out) + 1L]] <- summarize_vec(lsc,                      "gp_param", pos_lbl, n_lang, "lscale_gp",  "GP length-scale (scaled chord)")
+    out[[length(out) + 1L]] <- summarize_vec(d50_km,                   "gp_param", pos_lbl, n_lang, "d50_km",     "Half-correlation distance (km)")
+
+    d_grid <- seq(0, 6000, by = 50)
+    for (dk in d_grid) {
+      d_ch <- 2 * sin(dk / (2 * earth_r_km))
+      rho_draws <- exp(-0.5 * (d_ch / (dmax_stan * lsc))^2)
+      out[[length(out) + 1L]] <- summarize_vec(rho_draws, "gp_decay", pos_lbl, n_lang, "rho_km", "Spatial correlation", d_km = dk)
+    }
+    do.call(rbind, out)
+  }
+
+  anat_df <- rbind(
+    extract_pos_anatomy(fit_v_f, "Verbs"),
+    extract_pos_anatomy(fit_n_f, "Nouns")
+  )
+  out_anat <- file.path(res_dir, ANAT_CSV_NAME)
+  write.csv(anat_df, out_anat, row.names = FALSE)
+  message("Exported maximal anatomy summary -> ", out_anat)
+  invisible(anat_df)
 }
 
 # --- Cross-Track & Within-Track Construct Validation Correlations -----------------------------
@@ -1292,11 +1425,15 @@ compute_construct_correlations <- function() {
       df_p <- merge(df_p, sem_eap_df[, c("glottocode", sem_eap_cols), drop = FALSE], by = "glottocode", all.x = TRUE)
     }
 
-    # 1. Track-2 `h_tree_bits` and `log_C_distinct` vs Track-1 Grambank domain proportions & SEM EAPs
+    # 1. Track-2 `h_tree_bits`, `h_tree_neural_bits`, and `log_C_distinct` vs Track-1 Grambank
+    #    domain proportions & SEM EAPs (symmetric across MGL and Neural BiLSTM)
     t1_pairs <- list()
     for (dom in c(track1_domains, sem_eap_cols)) {
       t1_pairs[[length(t1_pairs) + 1L]] <- c(
         "h_tree_bits", dom, sprintf("H_tree_%s_vs_Track1_%s", p, dom)
+      )
+      t1_pairs[[length(t1_pairs) + 1L]] <- c(
+        "h_tree_neural_bits", dom, sprintf("H_tree_neural_%s_vs_Track1_%s", p, dom)
       )
       t1_pairs[[length(t1_pairs) + 1L]] <- c(
         "log_C_distinct", dom, sprintf("log_C_distinct_%s_vs_Track1_%s", p, dom)
@@ -1304,11 +1441,12 @@ compute_construct_correlations <- function() {
     }
     # 2. Within-Track-2 learner / regime / representation convergence checks
     internal_pairs <- list(
-      c("h_tree_bits", "h_tree_neural_bits",  sprintf("H_tree_%s_MGL_vs_Neural_120", p)),
-      c("h_tree_bits", "h_tree_480_bits",     sprintf("H_tree_%s_120_vs_480", p)),
-      c("h_tree_bits", "h_tree_topfreq_bits", sprintf("H_tree_%s_uniform_vs_topfreq", p)),
-      c("h_tree_bits", "h_tree_phon_bits",    sprintf("H_tree_%s_orth_vs_phon", p)),
-      c("h_tree_bits", "h_tree_malouf_bits",  sprintf("H_tree_%s_orth_vs_malouf", p))
+      c("h_tree_bits",        "h_tree_neural_bits",      sprintf("H_tree_%s_MGL_vs_Neural_120", p)),
+      c("h_tree_bits",        "h_tree_480_bits",         sprintf("H_tree_%s_120_vs_480", p)),
+      c("h_tree_bits",        "h_tree_topfreq_bits",     sprintf("H_tree_%s_uniform_vs_topfreq", p)),
+      c("h_tree_bits",        "h_tree_phon_bits",        sprintf("H_tree_%s_orth_vs_phon", p)),
+      c("h_tree_neural_bits", "h_tree_neural_phon_bits", sprintf("H_tree_neural_%s_orth_vs_phon", p)),
+      c("h_tree_bits",        "h_tree_malouf_bits",      sprintf("H_tree_%s_orth_vs_malouf", p))
     )
     for (pr in c(t1_pairs, internal_pairs)) {
       if (all(pr[1:2] %in% names(df_p))) {
@@ -1323,17 +1461,27 @@ compute_construct_correlations <- function() {
     }
   }
 
-  # Cross-POS correlations on shared languages (`h_tree_bits` and `log_C_distinct`)
+  # Cross-POS correlations on shared languages (`h_tree_bits`, `h_tree_neural_bits`, and `log_C_distinct`)
   if (all(c("V", "N") %in% names(loaded_ld))) {
+    vn_cols <- intersect(
+      c("glottocode", "h_tree_bits", "h_tree_neural_bits", "log_C_distinct"),
+      intersect(names(loaded_ld[["V"]]), names(loaded_ld[["N"]]))
+    )
     m_vn <- merge(
-      loaded_ld[["V"]][, c("glottocode", "h_tree_bits", "log_C_distinct")],
-      loaded_ld[["N"]][, c("glottocode", "h_tree_bits", "log_C_distinct")],
+      loaded_ld[["V"]][, vn_cols, drop = FALSE],
+      loaded_ld[["N"]][, vn_cols, drop = FALSE],
       by = "glottocode", suffixes = c("_V", "_N")
     )
-    for (pair_vn in list(
+    vn_pairs <- list(
       c("h_tree_bits_V", "h_tree_bits_N", "H_tree_V_vs_H_tree_N"),
       c("log_C_distinct_V", "log_C_distinct_N", "log_C_distinct_V_vs_log_C_distinct_N")
-    )) {
+    )
+    if (all(c("h_tree_neural_bits_V", "h_tree_neural_bits_N") %in% names(m_vn))) {
+      vn_pairs[[length(vn_pairs) + 1L]] <- c(
+        "h_tree_neural_bits_V", "h_tree_neural_bits_N", "H_tree_neural_V_vs_H_tree_neural_N"
+      )
+    }
+    for (pair_vn in vn_pairs) {
       st_vn <- safe_phylo_gls(m_vn, pair_vn[1], pair_vn[2], loaded_tr[["V"]])
       if (!is.null(st_vn)) {
         rows[[length(rows) + 1L]] <- cbind(
@@ -1361,5 +1509,6 @@ compute_construct_correlations <- function() {
 for (p_code in pos_list) {
   run_pos_pipeline(p_code)
 }
+export_maximal_anatomy_summary()
 compute_construct_correlations()
-message("STAGE 2 ", if (dry) "DRY VALIDATION " else "", "COMPLETE")
+message("STAGE 2 [LEARNER=", LEARNER, "] ", if (dry) "DRY VALIDATION " else "", "COMPLETE")

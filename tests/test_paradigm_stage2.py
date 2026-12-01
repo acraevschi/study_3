@@ -152,9 +152,10 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
         pop_path = prep_dir / f"populations_{pos}.csv"
         nwk_path = prep_dir / f"phylo_tree_{pos}.nwk"
         lf_path = prep_dir / f"lemma_freq_data_{pos}.csv"
+        lf_neu_path = prep_dir / f"lemma_freq_data_neural_{pos}.csv"
 
         assert ld_path.exists() and ind_path.exists() and pop_path.exists()
-        assert nwk_path.exists() and lf_path.exists()
+        assert nwk_path.exists() and lf_path.exists() and lf_neu_path.exists()
 
         with open(ld_path, encoding="utf-8") as f:
             ld_reader = csv.DictReader(f)
@@ -168,6 +169,16 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
         for dom, _, _ in TRACK1_DOMAIN_GATES:
             assert f"{dom}_prop" in ld_cols
         assert {"f3_fixed_maxp", "median_fst_all", "regime_a_enclave", "regime_b_shift"} <= ld_cols
+        assert {
+            "has_neural", "h_tree_neural_bits", "h_tree_neural_se",
+            "rel_neural_tree_mean", "rel_neural_tree_se",
+            "acc_neural_tree_mean", "acc_neural_tree_se",
+            "h_k1_neural_bits", "h_k1_neural_se", "acc_k1_neural_mean",
+            "h_k3_neural_bits", "h_k3_neural_se", "acc_k3_neural_mean",
+            "has_neural_phon", "h_tree_neural_phon_bits", "h_tree_neural_phon_se",
+        } <= ld_cols
+        assert sum(int(r["has_neural"]) for r in ld_rows) == 18
+        assert sum(int(r["has_neural_phon"]) for r in ld_rows) == 10
 
         # Track 1 overlap populated with 5-domain proportions
         n_t1 = sum(int(r["in_track1"]) for r in ld_rows)
@@ -182,17 +193,18 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
             pop_reader = csv.DictReader(f)
             assert required_pop_cols <= set(pop_reader.fieldnames or [])
 
-        # Within-language z_freq_within must have exact mean 0 and unit SD per glottocode
-        with open(lf_path, encoding="utf-8") as f:
-            lf_rows = list(csv.DictReader(f))
-        by_gc: dict[str, list[float]] = defaultdict(list)
-        for r in lf_rows:
-            by_gc[r["glottocode"]].append(float(r["z_freq_within"]))
-        assert len(by_gc) == 18
-        for gc, z_vals in by_gc.items():
-            arr = np.array(z_vals, dtype=np.float64)
-            assert abs(float(np.mean(arr))) < 1e-4, f"{gc} z_freq mean={np.mean(arr)}"
-            assert abs(float(np.std(arr, ddof=1)) - 1.0) < 1e-4, f"{gc} z_freq sd={np.std(arr, ddof=1)}"
+        # Within-language z_freq_within must have exact mean 0 and unit SD per glottocode (MGL & Neural)
+        for cur_lf_path in (lf_path, lf_neu_path):
+            with open(cur_lf_path, encoding="utf-8") as f:
+                lf_rows = list(csv.DictReader(f))
+            by_gc: dict[str, list[float]] = defaultdict(list)
+            for r in lf_rows:
+                by_gc[r["glottocode"]].append(float(r["z_freq_within"]))
+            assert len(by_gc) == 18
+            for gc, z_vals in by_gc.items():
+                arr = np.array(z_vals, dtype=np.float64)
+                assert abs(float(np.mean(arr))) < 1e-4, f"{gc} z_freq mean={np.mean(arr)}"
+                assert abs(float(np.std(arr, ddof=1)) - 1.0) < 1e-4, f"{gc} z_freq sd={np.std(arr, ddof=1)}"
 
     # Mock SEM latent EAP table to verify construct correlations ingest theta_*_eap & theta0_*_eap
     sem_eap_mock = tmp_path / "sem_latent_eap.csv"
@@ -281,11 +293,57 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
         corr_rows = list(csv.DictReader(f))
     comp_names = {r["comparison"] for r in corr_rows}
     assert "H_tree_V_vs_Track1_v_breadth_prop" in comp_names
+    assert "H_tree_neural_V_vs_Track1_v_breadth_prop" in comp_names
     assert "log_C_distinct_N_vs_Track1_n_breadth_prop" in comp_names
     assert "H_tree_N_vs_Track1_n_irreg_prop" in comp_names
+    assert "H_tree_neural_N_vs_Track1_n_irreg_prop" in comp_names
     assert "H_tree_V_vs_Track1_theta_v_breadth_eap" in comp_names
+    assert "H_tree_neural_V_vs_Track1_theta_v_breadth_eap" in comp_names
     assert "log_C_distinct_V_vs_Track1_theta0_v_breadth_eap" in comp_names
     assert "H_tree_V_vs_H_tree_N" in comp_names
+    assert "H_tree_neural_V_vs_H_tree_neural_N" in comp_names
+
+    # Run `PARA_DRY=1 Rscript analyses/paradigm/stage2/fit_stage2.R --learner=neural`
+    res_s2_neu = subprocess.run(
+        ["Rscript", str(REPO_ROOT / "analyses/paradigm/stage2/fit_stage2.R"), "--cores=2", "--learner=neural"],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_s2_neu.returncode == 0, (
+        f"fit_stage2.R --learner=neural failed:\nSTDOUT:\n{res_s2_neu.stdout}\nSTDERR:\n{res_s2_neu.stderr}"
+    )
+    block2_neu_expected = {
+        "full_sample_PS", "cutoff_n5", "strict_links",
+        "bouckaert_stem", "bouckaert_crown", "no_inner_asia",
+        "pcfp_k1", "pcfp_k3", "reliability", "gold_ipa", "mgl_reference",
+        "f3_all_fixed", "f3_fixed_iso", "f3_fixed_maxp", "f3_fixed_raw",
+        "f4_est", "neigh_flow_out",
+        "drop_regime_a", "drop_regime_b", "plus_regime_b",
+        "me_baseline", "berkson_20draw",
+    }
+    for pos in ("V", "N"):
+        neu_dry_csv = out_dir / f"stage2_neural_results_{pos}_dry.csv"
+        assert neu_dry_csv.exists()
+        with open(neu_dry_csv, encoding="utf-8") as f:
+            s2_neu_rows = list(csv.DictReader(f))
+        neu_groups = {r["spec_group"] for r in s2_neu_rows}
+        assert block1_groups <= neu_groups, f"Missing neural Block-1 specs: {block1_groups - neu_groups}"
+        assert block2_neu_expected <= neu_groups, f"Missing neural Block-2 specs: {block2_neu_expected - neu_groups}"
+        b1_neu = [r for r in s2_neu_rows if r["block"] == "block1"]
+        assert len(b1_neu) == 7
+        assert len({int(r["n_lang"]) for r in b1_neu}) == 1
+        by_grp_neu = {r["spec_group"]: r for r in s2_neu_rows}
+        assert by_grp_neu["maximal"]["outcome"] == "h_tree_neural_bits"
+        assert by_grp_neu["pcfp_k1"]["outcome"] == "h_k1_neural_bits"
+        assert by_grp_neu["pcfp_k3"]["outcome"] == "h_k3_neural_bits"
+        assert by_grp_neu["reliability"]["outcome"] == "logit_rel_neural_tree"
+        assert by_grp_neu["gold_ipa"]["outcome"] == "h_tree_neural_phon_bits"
+        assert by_grp_neu["mgl_reference"]["outcome"] == "h_tree_bits"
+        assert by_grp_neu["berkson_20draw"]["outcome"] == "h_tree_neural_bits"
+        assert by_grp_neu["maximal"]["name"].startswith(f"s2_neu_{pos}__")
 
     # Verify spatial GP lscale prior inv_gamma(3, 0.4) is literally emitted in Stan code (0 warnings)
     res_lscale = subprocess.run(
@@ -338,6 +396,28 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
         assert {r["sample"] for r in ent_rows} == {"all_lemmas", "attested_only"}
         assert {int(r["min_n_ind"]) for r in ent_rows} == {3, 5}
         assert {r["measure"] for r in ent_rows} == {"f3_fixed"}
+
+    # Run `ENT_DRY=1 Rscript analyses/paradigm/stage2/fit_entrenchment.R --learner=neural`
+    res_ent_neu = subprocess.run(
+        ["Rscript", str(REPO_ROOT / "analyses/paradigm/stage2/fit_entrenchment.R"), "--learner=neural"],
+        cwd=REPO_ROOT,
+        env=env_ent,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_ent_neu.returncode == 0, (
+        f"fit_entrenchment.R --learner=neural failed:\nSTDOUT:\n{res_ent_neu.stdout}\nSTDERR:\n{res_ent_neu.stderr}"
+    )
+    for pos in ("V", "N"):
+        ent_neu_csv = out_dir / f"entrenchment_neural_results_{pos}_dry.csv"
+        assert ent_neu_csv.exists()
+        with open(ent_neu_csv, encoding="utf-8") as f:
+            ent_neu_rows = list(csv.DictReader(f))
+        assert {r["sample"] for r in ent_neu_rows} == {"all_lemmas", "attested_only"}
+        assert {int(r["min_n_ind"]) for r in ent_neu_rows} == {3, 5}
+        assert {r["measure"] for r in ent_neu_rows} == {"f3_fixed"}
+        assert all(r["name"].startswith(f"entrench_neu_{pos}__") for r in ent_neu_rows)
 
     # Verify `unit_outcomes_uniform120_malouf.csv` ingestion + singleton `source_prov` collapse on subset
     mgl_dir = tmp_path / "mgl_results"
@@ -483,15 +563,15 @@ def test_prepare_stage2_cold_start_fallback_matches_primary_and_updates_neural(
     with open(DEFAULT_NEURAL_RESULTS_DIR / "unit_outcomes_uniform120.csv", encoding="utf-8") as f:
         neu_rows = list(csv.DictReader(f))
         neu_cols = list(f.seek(0) or csv.reader(f).__next__())
-    existing_uids = {r["unit_id"] for r in neu_rows}
     template = dict(neu_rows[0])
 
-    for new_uid, new_gc, new_pos, new_h, new_se in (
-        ("amha1245_V_orth", "amha1245", "V", "1.4321", "0.0654"),
-        ("bela1254_N_orth", "bela1254", "N", "0.8765", "0.0432"),
-    ):
-        assert new_uid not in existing_uids
-        neu_rows.append({
+    updates = {
+        "amha1245_V_orth": ("amha1245", "V", "1.4321", "0.0654"),
+        "bela1254_N_orth": ("bela1254", "N", "0.8765", "0.0432"),
+    }
+    neu_rows_upd = [r for r in neu_rows if r["unit_id"] not in updates]
+    for new_uid, (new_gc, new_pos, new_h, new_se) in updates.items():
+        neu_rows_upd.append({
             **template,
             "unit_id": new_uid,
             "glottocode": new_gc,
@@ -503,7 +583,7 @@ def test_prepare_stage2_cold_start_fallback_matches_primary_and_updates_neural(
     with open(neu_sim_dir / "unit_outcomes_uniform120.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=neu_cols, lineterminator="\n")
         w.writeheader()
-        w.writerows(neu_rows)
+        w.writerows(neu_rows_upd)
 
     neu_480_rows = [
         {
@@ -554,5 +634,7 @@ def test_prepare_stage2_cold_start_fallback_matches_primary_and_updates_neural(
     assert ld_n["bela1254"]["has_neural"] == "1"
     assert abs(float(ld_n["bela1254"]["h_tree_neural_bits"]) - 0.8765) < 1e-6
     assert abs(float(ld_n["bela1254"]["h_tree_neural_se"]) - 0.0432) < 1e-6
-    assert summ_upd["pos"]["V"]["n_neural"] == 10  # type: ignore[index]
-    assert summ_upd["pos"]["N"]["n_neural"] == 4  # type: ignore[index]
+    assert summ_upd["pos"]["V"]["n_neural"] == 45  # type: ignore[index]
+    assert summ_upd["pos"]["N"]["n_neural"] == 49  # type: ignore[index]
+    assert summ_upd["pos"]["V"]["n_neural_phon"] == 7  # type: ignore[index]
+    assert summ_upd["pos"]["N"]["n_neural_phon"] == 5  # type: ignore[index]

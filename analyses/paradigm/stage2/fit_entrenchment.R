@@ -17,6 +17,7 @@
 # Environment variables:
 #   ENT_DRY=1 (or PARA_DRY=1):     validate Stan code & data via make_stancode/make_standata; sample nothing
 #   ENT_SMOKE=1 (or PARA_SMOKE=1): fast 400-iter 2-chain smoke fit
+#   ENT_LEARNER=mgl (or PARA_LEARNER / --learner=mgl|neural): paradigm learner (default: mgl)
 #   ENT_CORES=4 (or PARA_CORES=4): dynamic CPU core budget across chains/workers (or --cores=N; default 4)
 #   ENT_THREADS=1 (or PARA_THREADS): within-chain Stan threads (or --threads=N; default 1)
 #   ENT_POS=V,N (or PARA_POS):     POS pipelines (default: V,N)
@@ -69,6 +70,11 @@ parse_cli_int <- function(flag_name, default_val = NA_integer_) {
     val <- suppressWarnings(as.integer(sub(paste0("^--", flag_name, "="), "", hit[length(hit)])))
     if (is.finite(val) && val >= 1L) return(val)
   }
+  idx <- which(args == paste0("--", flag_name))
+  if (length(idx) > 0L && idx[length(idx)] < length(args)) {
+    val <- suppressWarnings(as.integer(trimws(args[idx[length(idx)] + 1L])))
+    if (is.finite(val) && val >= 1L) return(val)
+  }
   default_val
 }
 
@@ -89,6 +95,15 @@ parse_cli_str <- function(flag_name, default_val = "") {
 
 dry <- nzchar(Sys.getenv("ENT_DRY")) || nzchar(Sys.getenv("PARA_DRY"))
 smoke <- nzchar(Sys.getenv("ENT_SMOKE")) || nzchar(Sys.getenv("PARA_SMOKE"))
+
+learner_env <- getenv_pref("ENT_LEARNER", "PARA_LEARNER", "")
+LEARNER <- tolower(trimws(if (nzchar(learner_env)) learner_env else parse_cli_str("learner", "mgl")))
+stopifnot(LEARNER %in% c("mgl", "neural"))
+LF_STEM <- if (LEARNER == "neural") "lemma_freq_data_neural_" else "lemma_freq_data_"
+ENT_FIT_PREFIX <- if (LEARNER == "neural") "entrench_neu_" else "entrench_"
+ENT_RES_STEM <- if (LEARNER == "neural") "entrenchment_neural_results_" else "entrenchment_results_"
+ENT_SLOPES_STEM <- if (LEARNER == "neural") "language_entrenchment_neural_slopes_" else "language_entrenchment_slopes_"
+ENT_FIG5_CSV <- if (LEARNER == "neural") "entrenchment_neural_fig5_summary.csv" else "entrenchment_fig5_summary.csv"
 
 cores_env <- getenv_pref("ENT_CORES", "PARA_CORES", "")
 CORES <- max(1L, as.integer(if (nzchar(cores_env)) cores_env else parse_cli_int("cores", 4L)))
@@ -220,6 +235,7 @@ run_single_ent_job <- function(job) {
     ))
   }
 
+  refit_mode <- Sys.getenv("ENT_FILE_REFIT", "on_change")
   fit <- tryCatch(
     brm(
       form_ent, data = job$dat, data2 = list(A_phylo = job$A_sub),
@@ -227,7 +243,7 @@ run_single_ent_job <- function(job) {
       chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
       threads = threading(THREADS), seed = SEED,
       control = list(adapt_delta = 0.99, max_treedepth = 12),
-      file = file.path(fits_dir, job$fit_name), file_refit = "on_change",
+      file = file.path(fits_dir, job$fit_name), file_refit = refit_mode,
       refresh = 0, silent = 2
     ),
     error = function(e) e
@@ -285,7 +301,7 @@ run_single_ent_job <- function(job) {
 }
 
 build_entrenchment_jobs_pos <- function(pos_code) {
-  lf_file <- file.path(data_dir, sprintf("lemma_freq_data_%s.csv", pos_code))
+  lf_file <- file.path(data_dir, paste0(LF_STEM, pos_code, ".csv"))
   ld_file <- file.path(data_dir, sprintf("language_data_%s.csv", pos_code))
   ind_file <- file.path(data_dir, sprintf("individuals_%s.csv", pos_code))
   pop_file <- file.path(data_dir, sprintf("populations_%s.csv", pos_code))
@@ -431,7 +447,7 @@ build_entrenchment_jobs_pos <- function(pos_code) {
         nav_term <- if (sd(dat$z_log_navail) > 1e-8) " + z_log_navail" else ""
         form_str <- paste0("y_lemma ~ 1 + x_adm * z_freq_within", nav_term, " + ", rhs_re)
         A_sub <- A_all[lang_sub$glottocode, lang_sub$glottocode, drop = FALSE]
-        fit_name <- sprintf("entrench_%s__%s__%s_n%d", pos_code, sample_tag, m, as.integer(cutoff))
+        fit_name <- sprintf("%s%s__%s__%s_n%d", ENT_FIT_PREFIX, pos_code, sample_tag, m, as.integer(cutoff))
 
         jobs[[length(jobs) + 1L]] <- list(
           pos_code = pos_code,
@@ -456,7 +472,8 @@ build_entrenchment_jobs_pos <- function(pos_code) {
 all_ent_jobs <- unlist(lapply(pos_list, build_entrenchment_jobs_pos), recursive = FALSE)
 
 message(sprintf(
-  "Entrenchment (%s, cores=%d, chains=%d, threads=%d, par_fits=%d): %d models queued across POS=%s",
+  "Entrenchment [LEARNER=%s] (%s, cores=%d, chains=%d, threads=%d, par_fits=%d): %d models queued across POS=%s",
+  LEARNER,
   if (dry) "DRY" else if (smoke) "SMOKE" else "FULL",
   CORES, CHAINS, THREADS, PAR_FITS, length(all_ent_jobs), paste(pos_list, collapse = ",")
 ))
@@ -511,16 +528,178 @@ for (p_code in pos_list) {
         if (!is.null(r[[k]]) && length(r[[k]]) == 1L) r[[k]] else NA
       }), stringsAsFactors = FALSE)
     }))
-    write.csv(tab, file.path(res_dir, paste0("entrenchment_results_", p_code, if (dry) "_dry" else "", ".csv")),
+    write.csv(tab, file.path(res_dir, paste0(ENT_RES_STEM, p_code, if (dry) "_dry" else "", ".csv")),
               row.names = FALSE)
   }
   ls_parts <- Filter(Negate(is.null), lapply(p_res, `[[`, "lang_slopes"))
   if (!dry && length(ls_parts) > 0L) {
     write.csv(do.call(rbind, ls_parts),
-              file.path(res_dir, sprintf("language_entrenchment_slopes_%s.csv", p_code)),
+              file.path(res_dir, paste0(ENT_SLOPES_STEM, p_code, ".csv")),
               row.names = FALSE)
   }
-  message("Entrenchment [POS=", p_code, "] ", length(res_rows), " models ",
+  message("Entrenchment [LEARNER=", LEARNER, " POS=", p_code, "] ", length(res_rows), " models ",
           if (dry) "validated (DRY)" else "completed")
 }
-message("ENTRENCHMENT ", if (dry) "DRY VALIDATION " else "", "COMPLETE")
+
+# Export standalone figure summary CSV (exact schema of entrenchment_fig5_summary.csv)
+export_entrenchment_fig5_summary <- function() {
+  if (dry || smoke || !all(c("V", "N") %in% pos_list)) return(invisible(NULL))
+  primary_m <- measures_active[1]
+  primary_cutoff <- cutoffs_active[1]
+  fit_v_f <- file.path(fits_dir, sprintf("%sV__all_lemmas__%s_n%d.rds", ENT_FIT_PREFIX, primary_m, primary_cutoff))
+  fit_n_f <- file.path(fits_dir, sprintf("%sN__all_lemmas__%s_n%d.rds", ENT_FIT_PREFIX, primary_m, primary_cutoff))
+  lf_v_f  <- file.path(data_dir, paste0(LF_STEM, "V.csv"))
+  lf_n_f  <- file.path(data_dir, paste0(LF_STEM, "N.csv"))
+  sl_v_f  <- file.path(res_dir, paste0(ENT_SLOPES_STEM, "V.csv"))
+  sl_n_f  <- file.path(res_dir, paste0(ENT_SLOPES_STEM, "N.csv"))
+  ent_v_f <- file.path(res_dir, paste0(ENT_RES_STEM, "V.csv"))
+  ent_n_f <- file.path(res_dir, paste0(ENT_RES_STEM, "N.csv"))
+  ld_v_f  <- file.path(data_dir, "language_data_V.csv")
+  ld_n_f  <- file.path(data_dir, "language_data_N.csv")
+  req_files <- c(fit_v_f, fit_n_f, lf_v_f, lf_n_f, sl_v_f, sl_n_f, ent_v_f, ent_n_f, ld_v_f, ld_n_f)
+  if (!all(file.exists(req_files))) return(invisible(NULL))
+
+  ent_v <- read.csv(ent_v_f, stringsAsFactors = FALSE)
+  ent_n <- read.csv(ent_n_f, stringsAsFactors = FALSE)
+  ev_row <- subset(ent_v, sample == "all_lemmas" & measure == primary_m & min_n_ind == primary_cutoff)
+  en_row <- subset(ent_n, sample == "all_lemmas" & measure == primary_m & min_n_ind == primary_cutoff)
+  if (nrow(ev_row) != 1L || nrow(en_row) != 1L) return(invisible(NULL))
+
+  sl_v <- read.csv(sl_v_f, stringsAsFactors = FALSE)
+  sl_n <- read.csv(sl_n_f, stringsAsFactors = FALSE)
+  ld_v <- read.csv(ld_v_f, stringsAsFactors = FALSE)
+  ld_n <- read.csv(ld_n_f, stringsAsFactors = FALSE)
+  lf_v <- read.csv(lf_v_f, stringsAsFactors = FALSE)
+  lf_n <- read.csv(lf_n_f, stringsAsFactors = FALSE)
+  dr_v <- as_draws_df(readRDS(fit_v_f))
+  dr_n <- as_draws_df(readRDS(fit_n_f))
+
+  extract_lang_slopes <- function(sl_df, ld_df, dr, pos_short_lbl) {
+    m <- merge(sl_df, ld_df[, c("glottocode", "name")], by = "glottocode")
+    res <- lapply(seq_len(nrow(m)), function(i) {
+      gc <- m$glottocode[i]
+      rc <- sprintf("r_lang_id[%s,z_freq_within]", gc)
+      draws <- dr$b_z_freq_within + dr[["b_x_adm:z_freq_within"]] * m$x_adm[i] + dr[[rc]]
+      data.frame(
+        pos_short = pos_short_lbl, glottocode = gc,
+        mean = mean(draws),
+        lo95 = unname(quantile(draws, 0.025)),
+        lo80 = unname(quantile(draws, 0.10)),
+        hi80 = unname(quantile(draws, 0.90)),
+        hi95 = unname(quantile(draws, 0.975)),
+        is_pop = FALSE, stringsAsFactors = FALSE
+      )
+    })
+    out <- do.call(rbind, res)
+    out <- out[order(out$mean), ]
+    out$rank <- seq_len(nrow(out))
+    pop_draws <- dr$b_z_freq_within
+    pop_row <- data.frame(
+      pos_short = pos_short_lbl, glottocode = "POP",
+      mean = mean(pop_draws),
+      lo95 = unname(quantile(pop_draws, 0.025)),
+      lo80 = unname(quantile(pop_draws, 0.10)),
+      hi80 = unname(quantile(pop_draws, 0.90)),
+      hi95 = unname(quantile(pop_draws, 0.975)),
+      is_pop = TRUE, rank = -3.0, stringsAsFactors = FALSE
+    )
+    rbind(pop_row, out)
+  }
+
+  prep_quant_fit <- function(lf_df, sl_df, ent_row, dr, pos_lbl) {
+    m <- merge(lf_df, sl_df[, c("glottocode", "x_adm")], by = "glottocode")
+    y_sd <- ent_row$y_bits_sd
+    med_adm <- median(sl_df$x_adm)
+    m$adm_grp <- ifelse(m$x_adm >= med_adm, "High f3", "Low f3")
+    lang_means <- ave(m$h_tree_lemma, m$glottocode, FUN = mean)
+    m$dh_bits <- m$h_tree_lemma - lang_means
+    f_mu <- ave(m$log10_freq_lemma, m$glottocode, FUN = mean)
+    f_sd <- ave(m$log10_freq_lemma, m$glottocode, FUN = sd)
+    m$z_freq_within <- (m$log10_freq_lemma - f_mu) / f_sd
+
+    qs <- quantile(m$z_freq_within, probs = seq(0, 1, length.out = 6))
+    m$fbin <- cut(m$z_freq_within, breaks = qs, include.lowest = TRUE, labels = FALSE)
+
+    pts <- aggregate(cbind(z_freq_within, dh_bits) ~ adm_grp + fbin, data = m, FUN = mean)
+    ses <- aggregate(dh_bits ~ adm_grp + fbin, data = m, FUN = function(v) sd(v) / sqrt(length(v)))
+    pts$se <- ses$dh_bits
+    pts$pos <- pos_lbl
+
+    x_grid <- seq(min(pts$z_freq_within) - 0.15, max(pts$z_freq_within) + 0.15, length.out = 40)
+    curves <- do.call(rbind, lapply(c("Low f3", "High f3"), function(g) {
+      xm <- mean(sl_df$x_adm[ifelse(sl_df$x_adm >= med_adm, "High f3", "Low f3") == g])
+      sl_draws <- (dr$b_z_freq_within + dr[["b_x_adm:z_freq_within"]] * xm) * y_sd
+      do.call(rbind, lapply(x_grid, function(zv) {
+        pred <- sl_draws * zv
+        data.frame(
+          pos = pos_lbl, adm_grp = g, z = zv,
+          mean = mean(pred),
+          lo95 = unname(quantile(pred, 0.025)),
+          hi95 = unname(quantile(pred, 0.975)),
+          stringsAsFactors = FALSE
+        )
+      }))
+    }))
+    list(pts = pts, curves = curves)
+  }
+
+  mk_dens_df <- function(draws, lbl) {
+    d <- density(draws, n = 512)
+    df <- data.frame(pos = lbl, x = d$x, y = d$y / max(d$y), stringsAsFactors = FALSE)
+    sm <- data.frame(
+      pos = lbl, mean = mean(draws),
+      lo95 = unname(quantile(draws, 0.025)),
+      lo80 = unname(quantile(draws, 0.10)),
+      hi80 = unname(quantile(draws, 0.90)),
+      hi95 = unname(quantile(draws, 0.975)),
+      stringsAsFactors = FALSE
+    )
+    list(dens = df, sm = sm)
+  }
+
+  dfA <- rbind(
+    extract_lang_slopes(sl_v, ld_v, dr_v, "Verbs"),
+    extract_lang_slopes(sl_n, ld_n, dr_n, "Nouns")
+  )
+  qf_v <- prep_quant_fit(lf_v, sl_v, ev_row, dr_v, "Verbs")
+  qf_n <- prep_quant_fit(lf_n, sl_n, en_row, dr_n, "Nouns")
+  pts_all <- rbind(qf_v$pts, qf_n$pts)
+  cur_all <- rbind(qf_v$curves, qf_n$curves)
+  iv <- mk_dens_df(dr_v[["b_x_adm:z_freq_within"]], "Verbs")
+  in_ <- mk_dens_df(dr_n[["b_x_adm:z_freq_within"]], "Nouns")
+  dens_df <- rbind(iv$dens, in_$dens)
+  sm_df <- rbind(iv$sm, in_$sm)
+
+  mk_sum_block <- function(section, pos_short, glottocode = NA_character_, adm_grp = NA_character_,
+                           fbin = NA_integer_, is_pop = NA, rank = NA_real_,
+                           x = NA_real_, y = NA_real_, se = NA_real_,
+                           mean = NA_real_, lo95 = NA_real_, lo80 = NA_real_,
+                           hi80 = NA_real_, hi95 = NA_real_) {
+    data.frame(
+      section = section, pos_short = pos_short, glottocode = glottocode, adm_grp = adm_grp,
+      fbin = fbin, is_pop = is_pop, rank = rank,
+      x = x, y = y, se = se,
+      mean = mean, lo95 = lo95, lo80 = lo80, hi80 = hi80, hi95 = hi95,
+      stringsAsFactors = FALSE
+    )
+  }
+  export_df <- rbind(
+    mk_sum_block("panel_a", dfA$pos_short, glottocode = dfA$glottocode,
+                 is_pop = dfA$is_pop, rank = dfA$rank,
+                 mean = dfA$mean, lo95 = dfA$lo95, lo80 = dfA$lo80, hi80 = dfA$hi80, hi95 = dfA$hi95),
+    mk_sum_block("panel_b_pts", pts_all$pos, adm_grp = pts_all$adm_grp, fbin = as.integer(pts_all$fbin),
+                 x = pts_all$z_freq_within, y = pts_all$dh_bits, se = pts_all$se),
+    mk_sum_block("panel_b_cur", cur_all$pos, adm_grp = cur_all$adm_grp,
+                 x = cur_all$z, mean = cur_all$mean, lo95 = cur_all$lo95, hi95 = cur_all$hi95),
+    mk_sum_block("panel_c_dens", dens_df$pos, x = dens_df$x, y = dens_df$y),
+    mk_sum_block("panel_c_sm", sm_df$pos, mean = sm_df$mean, lo95 = sm_df$lo95,
+                 lo80 = sm_df$lo80, hi80 = sm_df$hi80, hi95 = sm_df$hi95)
+  )
+  out_fig5 <- file.path(res_dir, ENT_FIG5_CSV)
+  write.csv(export_df, out_fig5, row.names = FALSE)
+  message("Exported entrenchment fig5 summary -> ", out_fig5)
+  invisible(export_df)
+}
+
+export_entrenchment_fig5_summary()
+message("ENTRENCHMENT [LEARNER=", LEARNER, "] ", if (dry) "DRY VALIDATION " else "", "COMPLETE")
