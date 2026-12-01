@@ -1,4 +1,4 @@
-# Figure 2: 4-Panel Methodological & Cross-Track Construct Validation of MGL i-Complexity
+# Figure 2: 3-Panel Internal Methodological & Orthography/IPA Validation
 # Outputs: fig2_mgl_validation.{png,pdf}
 
 suppressPackageStartupMessages({
@@ -11,43 +11,47 @@ fig_dir <- if (length(file_arg)) dirname(normalizePath(sub("^--file=", "", file_
 root_dir <- normalizePath(file.path(fig_dir, "../../.."), mustWork = FALSE)
 source(file.path(fig_dir, "_style.R"))
 
+shorten_lang <- function(x) {
+  map <- c(
+    "Serbian-Croatian-Bosnian" = "Serbo-Croatian"
+  )
+  idx <- match(x, names(map))
+  ifelse(is.na(idx), x, unname(map[idx]))
+}
+
 u120 <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform120.csv"), stringsAsFactors = FALSE)
 mal  <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform120_malouf.csv"), stringsAsFactors = FALSE)
 u480 <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform480.csv"), stringsAsFactors = FALSE)
 tf   <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_topfreq120.csv"), stringsAsFactors = FALSE)
-ld_v <- read.csv(file.path(root_dir, "analyses/paradigm/results/stage2/prepared/language_data_V.csv"), stringsAsFactors = FALSE)
-ld_n <- read.csv(file.path(root_dir, "analyses/paradigm/results/stage2/prepared/language_data_N.csv"), stringsAsFactors = FALSE)
-ct   <- read.csv(file.path(root_dir, "analyses/paradigm/results/stage2/cross_track_correlations.csv"), stringsAsFactors = FALSE)
+comp <- read.csv(file.path(root_dir, "analyses/paradigm/results/neural/mgl_vs_lstm_unit_comparison.csv"), stringsAsFactors = FALSE)
 
-# --- Panel A: Vowel-Tier MGL vs. Malouf (2017) Archiphonemes (n = 33) ---
-m_mal <- merge(u120, mal, by = "unit_id", suffixes = c("_mgl", "_mal"))
-n_mal_all  <- nrow(m_mal)
-n_mal_orth <- sum(m_mal$representation_mgl == "orth")
-n_mal_phon <- sum(m_mal$representation_mgl == "phon")
-n_mal_v    <- sum(m_mal$representation_mgl == "orth" & m_mal$pos_mgl == "V")
-n_mal_n    <- sum(m_mal$representation_mgl == "orth" & m_mal$pos_mgl == "N")
+# --- Panel A: Vowel-tier MGL vs. Malouf (2017) harmony (29 orthographic units) ---
+m_mal_all  <- merge(u120, mal, by = "unit_id", suffixes = c("_mgl", "_mal"))
+m_mal_orth <- subset(m_mal_all, representation_mgl == "orth")
 
-lbl_mv <- sprintf("Verbs, orth (%d)", n_mal_v)
-lbl_mn <- sprintf("Nouns, orth (%d)", n_mal_n)
-lbl_mp <- sprintf("Phonemic (%d)", n_mal_phon)
-mal_levels <- c(lbl_mv, lbl_mn, lbl_mp)
+n_mal_all  <- nrow(m_mal_all)
+n_mal_orth <- nrow(m_mal_orth)
+n_mal_v    <- sum(m_mal_orth$pos_mgl == "V")
+n_mal_n    <- sum(m_mal_orth$pos_mgl == "N")
+stopifnot(n_mal_orth == 29L, n_mal_v == 12L, n_mal_n == 17L)
 
-m_mal$cat_lbl <- ifelse(m_mal$representation_mgl == "phon", lbl_mp,
-                 ifelse(m_mal$pos_mgl == "V", lbl_mv, lbl_mn))
-m_mal$cat_lbl <- factor(m_mal$cat_lbl, levels = mal_levels)
+r_mal_orth <- cor(m_mal_orth$h_tree_bits_mgl, m_mal_orth$h_tree_bits_mal)
+r_mal_all  <- cor(m_mal_all$h_tree_bits_mgl,  m_mal_all$h_tree_bits_mal)
 
-r_mal_orth <- with(subset(m_mal, representation_mgl == "orth"), cor(h_tree_bits_mgl, h_tree_bits_mal))
-r_mal_all  <- with(m_mal, cor(h_tree_bits_mgl, h_tree_bits_mal))
+lbl_mv <- sprintf("Verbs (%d)", n_mal_v)
+lbl_mn <- sprintf("Nouns (%d)", n_mal_n)
+mal_levels <- c(lbl_mv, lbl_mn)
+m_mal_orth$pos_lbl <- factor(ifelse(m_mal_orth$pos_mgl == "V", lbl_mv, lbl_mn), levels = mal_levels)
 
-pA <- ggplot(m_mal, aes(x = h_tree_bits_mgl, y = h_tree_bits_mal, colour = cat_lbl, shape = cat_lbl)) +
+pA <- ggplot(m_mal_orth, aes(x = h_tree_bits_mgl, y = h_tree_bits_mal, colour = pos_lbl, shape = pos_lbl)) +
   geom_abline(intercept = 0, slope = 1, linetype = "dashed", colour = GREY_MID, linewidth = 0.45) +
-  geom_point(size = 1.75, alpha = 0.90) +
-  annotate("text", x = 0.15, y = 7.1, hjust = 0, vjust = 1,
-           label = sprintf("n = %d (%d orth + %d phon)\nr = %.3f (orth), %.3f (all)",
-                           n_mal_all, n_mal_orth, n_mal_phon, r_mal_orth, r_mal_all),
-           size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.12, family = "Helvetica") +
-  scale_colour_manual(values = setNames(c(COL_VERB, COL_NOUN, INK_BODY), mal_levels), name = NULL) +
-  scale_shape_manual(values = setNames(c(16, 17, 1), mal_levels), name = NULL) +
+  geom_point(size = 1.85, alpha = 0.90) +
+  annotate("text", x = 0.10, y = 7.10, hjust = 0, vjust = 1,
+           label = sprintf("n = %d orth (r = %.3f)\nall %d: r = %.3f",
+                           n_mal_orth, r_mal_orth, n_mal_all, r_mal_all),
+           size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.15, family = "Helvetica") +
+  scale_colour_manual(values = setNames(c(COL_VERB, COL_NOUN), mal_levels), name = NULL) +
+  scale_shape_manual(values = setNames(c(16, 17), mal_levels), name = NULL) +
   scale_x_continuous(breaks = c(0, 2, 4, 6)) +
   scale_y_continuous(breaks = c(0, 2, 4, 6)) +
   coord_cartesian(xlim = c(-0.1, 7.3), ylim = c(-0.1, 7.3)) +
@@ -57,12 +61,15 @@ pA <- ggplot(m_mal, aes(x = h_tree_bits_mgl, y = h_tree_bits_mal, colour = cat_l
     y = expression("Malouf-abstracted " * italic(H)[tree] * " (bits)")
   ) +
   theme_track2() +
-  theme(legend.position = c(0.73, 0.20),
-        legend.background = element_rect(fill = "white", colour = NA),
-        legend.key.height = unit(8.5, "pt"),
-        legend.text = element_text(size = 7.0, colour = INK2))
+  theme(
+    legend.justification = c(1, 0),
+    legend.position = c(0.98, 0.05),
+    legend.background = element_rect(fill = "white", colour = NA),
+    legend.key.height = unit(9.5, "pt"),
+    legend.text = element_text(size = 7.0, colour = INK2)
+  )
 
-# --- Panel B: Sample-Size & Lexical-Stratum Stability (uniform480 & topfreq120) ---
+# --- Panel B: Training size & frequency stratum (uniform480 & topfreq120 vs uniform120) ---
 m_480 <- merge(u120, u480, by = "unit_id", suffixes = c("_120", "_480"))
 m_tf  <- merge(u120, tf,   by = "unit_id", suffixes = c("_120", "_tf"))
 
@@ -82,183 +89,205 @@ dfB$regime <- factor(dfB$regime, levels = reg_levels)
 
 pB <- ggplot(dfB, aes(x = x, y = y, colour = regime, shape = regime)) +
   geom_abline(intercept = 0, slope = 1, linetype = "dashed", colour = GREY_MID, linewidth = 0.45) +
-  geom_point(size = 1.5, alpha = 0.78) +
+  geom_point(size = 1.55, alpha = 0.80) +
   annotate("text", x = 0.05, y = 6.15, hjust = 0, vjust = 1,
-           label = sprintf("Top-freq > 120: %.1f%%\nUniform 480 <= 120: %.1f%%",
+           label = sprintf("Top-freq > 120: %.1f%%\nUniform 480 \u2264 120: %.1f%%",
                            pct_tf_higher, pct_480_lower),
-           size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.12, family = "Helvetica") +
+           size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.15, family = "Helvetica") +
   scale_colour_manual(values = setNames(c(COL_REGIME_TF, COL_REGIME_480), reg_levels), name = NULL) +
   scale_shape_manual(values = setNames(c(18, 15), reg_levels), name = NULL) +
   scale_x_continuous(breaks = c(0, 2, 4, 6)) +
   scale_y_continuous(breaks = c(0, 2, 4, 6)) +
-  coord_cartesian(xlim = c(-0.1, 6.2), ylim = c(-0.1, 6.3)) +
+  coord_cartesian(xlim = c(-0.1, 6.25), ylim = c(-0.1, 6.3)) +
   labs(
     title = "b   Training size & frequency stratum",
     x = expression("Uniform-120 " * italic(H)[tree] * " (bits)"),
     y = expression("Comparison regime " * italic(H)[tree] * " (bits)")
   ) +
   theme_track2() +
-  theme(legend.position = c(0.64, 0.16),
-        legend.background = element_rect(fill = "white", colour = NA),
-        legend.key.height = unit(9, "pt"),
-        legend.text = element_text(size = 7.0, colour = INK2))
+  theme(
+    legend.justification = c(1, 0),
+    legend.position = c(0.99, 0.04),
+    legend.background = element_rect(fill = "white", colour = NA),
+    legend.key.height = unit(9.5, "pt"),
+    legend.text = element_text(size = 7.0, colour = INK2)
+  )
 
-# --- Panel C: Paired Orthography vs. Gold Phonemic IPA (12 pairs) ---
-p_orth <- merge(
-  subset(u120, representation == "orth"),
-  subset(u120, representation == "phon"),
+# --- Panel C: Orthography vs. Gold Phonemic IPA across all 12 paired units (MGL & BiLSTM) ---
+pairs <- merge(
+  subset(comp, representation == "orth"),
+  subset(comp, representation == "phon"),
   by = c("glottocode", "pos"),
   suffixes = c("_orth", "_phon")
 )
-n_pv <- sum(p_orth$pos == "V")
-n_pn <- sum(p_orth$pos == "N")
-lbl_pv <- sprintf("Verbs (%d)", n_pv)
-lbl_pn <- sprintf("Nouns (%d)", n_pn)
-p_orth$pos_lbl <- factor(ifelse(p_orth$pos == "V", lbl_pv, lbl_pn), levels = c(lbl_pv, lbl_pn))
+n_pairs <- nrow(pairs)
+n_cp_v  <- sum(pairs$pos == "V")
+n_cp_n  <- sum(pairs$pos == "N")
+stopifnot(n_pairs == 12L, n_cp_v == 7L, n_cp_n == 5L)
 
-c_spec <- data.frame(
-  unit_id_orth = c("russ1263_N_orth", "esto1258_N_orth", "stan1293_V_orth",
-                   "sout1528_N_orth", "esto1258_V_orth"),
-  short = c("Russian N\n(vowel red.)", "Estonian N\n(Q2/Q3)", "English V\n(opaque spell.)",
-            "Serbo-Cr. N", "Estonian V"),
-  dx    = c( 0.08,  0.07,  0.00,  0.14, -0.04),
-  dy    = c(-0.04,  0.06,  0.22, -0.10,  0.22),
-  hjust = c( 0.00,  0.00,  0.50,  0.00,  0.30),
-  stringsAsFactors = FALSE
+pairs$short_lang <- shorten_lang(pairs$language_name_orth)
+pairs$row_label  <- sprintf("%s (%s)", pairs$short_lang, pairs$pos)
+
+# Order within POS by h_tree_mgl_phon (lowest at bottom, highest at top of each POS group)
+pairs_v <- pairs[pairs$pos == "V", , drop = FALSE]
+pairs_v <- pairs_v[order(pairs_v$h_tree_mgl_phon, pairs_v$h_tree_mgl_orth), , drop = FALSE]
+pairs_v$row_y <- seq_len(nrow(pairs_v))
+
+pairs_n <- pairs[pairs$pos == "N", , drop = FALSE]
+pairs_n <- pairs_n[order(pairs_n$h_tree_mgl_phon, pairs_n$h_tree_mgl_orth), , drop = FALSE]
+pairs_n$row_y <- nrow(pairs_v) + 0.85 + seq_len(nrow(pairs_n))
+
+pairs <- rbind(pairs_v, pairs_n)
+
+lbl_cv <- sprintf("Verbs (%d)", n_cp_v)
+lbl_cn <- sprintf("Nouns (%d)", n_cp_n)
+pos_levels <- c(lbl_cn, lbl_cv)
+pairs$pos_lbl <- factor(ifelse(pairs$pos == "N", lbl_cn, lbl_cv), levels = pos_levels)
+pairs$pos_col <- ifelse(pairs$pos == "N", COL_NOUN, COL_VERB)
+
+mod_levels <- c("Vowel-tier MGL", "Neural BiLSTM")
+dfC <- rbind(
+  data.frame(
+    glottocode = pairs$glottocode,
+    pos        = pairs$pos,
+    pos_lbl    = pairs$pos_lbl,
+    pos_col    = pairs$pos_col,
+    row_label  = pairs$row_label,
+    row_y      = pairs$row_y,
+    model      = mod_levels[1],
+    h_orth     = pairs$h_tree_mgl_orth,
+    h_phon     = pairs$h_tree_mgl_phon,
+    stringsAsFactors = FALSE
+  ),
+  data.frame(
+    glottocode = pairs$glottocode,
+    pos        = pairs$pos,
+    pos_lbl    = pairs$pos_lbl,
+    pos_col    = pairs$pos_col,
+    row_label  = pairs$row_label,
+    row_y      = pairs$row_y,
+    model      = mod_levels[2],
+    h_orth     = pairs$h_tree_lstm_orth,
+    h_phon     = pairs$h_tree_lstm_phon,
+    stringsAsFactors = FALSE
+  )
 )
-c_labs <- merge(p_orth, c_spec, by = "unit_id_orth")
-c_labs$lx <- c_labs$h_tree_bits_orth + c_labs$dx
-c_labs$ly <- c_labs$h_tree_bits_phon + c_labs$dy
-c_labs$txt_col <- ifelse(c_labs$pos == "V", COL_VERB, COL_NOUN_TXT)
+dfC$model <- factor(dfC$model, levels = mod_levels)
 
-pC <- ggplot(p_orth, aes(x = h_tree_bits_orth, y = h_tree_bits_phon,
-                         colour = pos_lbl, shape = pos_lbl)) +
-  geom_abline(intercept = 0, slope = 1, linetype = "dashed", colour = GREY_MID, linewidth = 0.45) +
-  geom_point(size = 2.0, alpha = 0.92) +
-  geom_text(data = c_labs, aes(x = lx, y = ly, label = short, hjust = hjust),
-            colour = c_labs$txt_col, size = 7.0 / .pt, lineheight = 0.95,
+# Dynamic Pearson r and Spearman rho per facet
+stat_rows <- lapply(mod_levels, function(m) {
+  sub <- dfC[dfC$model == m, , drop = FALSE]
+  r_val   <- cor(sub$h_orth, sub$h_phon, method = "pearson")
+  rho_val <- cor(sub$h_orth, sub$h_phon, method = "spearman")
+  data.frame(
+    model = factor(m, levels = mod_levels),
+    label = sprintf("r = %.2f, \u03c1 = %.2f", r_val, rho_val),
+    stringsAsFactors = FALSE
+  )
+})
+dfC_stats <- do.call(rbind, stat_rows)
+
+# Points long table so Representation (Orthography vs Gold phonemic IPA) gets a clean shape legend
+ptsC <- rbind(
+  transform(dfC, rep_lbl = "Orthography",       x_val = h_orth, pt_fill = "white"),
+  transform(dfC, rep_lbl = "Gold phonemic IPA", x_val = h_phon, pt_fill = pos_col)
+)
+rep_levels <- c("Orthography", "Gold phonemic IPA")
+ptsC$rep_lbl <- factor(ptsC$rep_lbl, levels = rep_levels)
+
+# Row shading table (replicated per facet cleanly via geom_rect)
+y_ticks <- pairs$row_y
+y_labs  <- pairs$row_label
+row_bands <- data.frame(
+  row_y = pairs$row_y,
+  band_idx = c(seq_len(nrow(pairs_v)), seq_len(nrow(pairs_n)))
+)
+row_bands <- subset(row_bands, band_idx %% 2 == 0)
+
+grid_x_c <- data.frame(x = c(0, 0.5, 1.0, 1.5, 2.0, 2.5))
+y_div <- nrow(pairs_v) + 0.925
+y_top <- max(pairs$row_y) + 0.58
+y_bot <- 0.45
+
+# Crisp mechanism callouts on the MGL facet where shifts are largest and whitespace is clear
+callouts <- merge(
+  dfC[dfC$model == mod_levels[1], c("glottocode", "pos", "row_y", "h_orth", "h_phon", "model")],
+  data.frame(
+    glottocode = c("russ1263", "esto1258", "stan1293"),
+    pos        = c("N",        "N",        "V"),
+    note       = c("vowel red.", "Q2/Q3",  "opaque spell."),
+    x_pos      = c(0.90,       1.43,       1.94),
+    hjust      = c(1.00,       0.00,       0.00),
+    txt_col    = c(COL_NOUN_TXT, COL_NOUN_TXT, COL_VERB),
+    stringsAsFactors = FALSE
+  ),
+  by = c("glottocode", "pos")
+)
+
+pC <- ggplot(dfC) +
+  geom_rect(data = row_bands,
+            aes(xmin = -0.05, xmax = 2.68, ymin = row_y - 0.45, ymax = row_y + 0.45),
+            fill = "#f8f7f4", colour = NA, inherit.aes = FALSE) +
+  geom_segment(aes(x = 0, xend = 2.62, y = row_y, yend = row_y),
+               colour = GRID_MAJ, linewidth = 0.25) +
+  geom_segment(data = grid_x_c,
+               aes(x = x, xend = x, y = y_bot, yend = y_top),
+               colour = GRID_WARM, linewidth = 0.30, inherit.aes = FALSE) +
+  annotate("segment", x = -0.05, xend = 2.68, y = y_div, yend = y_div,
+           colour = GREY_LT, linetype = "dashed", linewidth = 0.35) +
+  geom_segment(aes(x = h_orth, xend = h_phon, y = row_y, yend = row_y, colour = pos_lbl),
+               linewidth = 0.85, alpha = 0.90) +
+  geom_point(data = ptsC,
+             aes(x = x_val, y = row_y, shape = rep_lbl, colour = pos_lbl, fill = pt_fill),
+             size = 2.05, stroke = 0.72) +
+  geom_text(data = callouts,
+            aes(x = x_pos, y = row_y, label = note, hjust = hjust),
+            colour = callouts$txt_col, size = 7.0 / .pt, family = "Helvetica",
+            inherit.aes = FALSE) +
+  geom_text(data = dfC_stats,
+            aes(x = 2.60, y = 1.0, label = label),
+            hjust = 1, vjust = 0.42, size = 7.0 / .pt, colour = INK_BODY,
             family = "Helvetica", inherit.aes = FALSE) +
-  scale_colour_manual(values = setNames(c(COL_VERB, COL_NOUN), c(lbl_pv, lbl_pn)), name = NULL) +
-  scale_shape_manual(values = setNames(c(16, 17), c(lbl_pv, lbl_pn)), name = NULL) +
-  scale_x_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0, 2.5)) +
-  scale_y_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0, 2.5)) +
-  coord_cartesian(xlim = c(0, 2.65), ylim = c(0, 2.68)) +
-  labs(
-    title = sprintf("c   Orthography vs. Gold IPA (%d pairs)", nrow(p_orth)),
-    x = expression("Orthographic " * italic(H)[tree] * " (bits)"),
-    y = expression("Gold phonemic IPA " * italic(H)[tree] * " (bits)")
+  facet_wrap(~ model, ncol = 2) +
+  scale_colour_manual(
+    values = setNames(c(COL_NOUN, COL_VERB), pos_levels),
+    name = NULL,
+    guide = guide_legend(order = 2, override.aes = list(shape = 15, size = 2.2, fill = NA, linewidth = 0))
   ) +
-  theme_track2() +
-  theme(legend.position = c(0.82, 0.17),
-        legend.background = element_rect(fill = "white", colour = NA),
-        legend.key.height = unit(9, "pt"),
-        legend.text = element_text(size = 7.0, colour = INK2))
-
-# --- Panel D: Cross-Track Construct Validation vs. Track 1 Grambank ---
-# Subpanel D1: log_C_distinct vs POS-matched Track-1 Breadth (Verbs & Nouns)
-dv_b <- subset(ld_v, !is.na(v_breadth_prop) & is.finite(log_C_distinct))
-dn_b <- subset(ld_n, !is.na(n_breadth_prop) & is.finite(log_C_distinct))
-
-row_vb <- subset(ct, comparison == "log_C_distinct_V_vs_Track1_v_breadth_prop")
-row_nb <- subset(ct, comparison == "log_C_distinct_N_vs_Track1_n_breadth_prop")
-stopifnot(nrow(row_vb) == 1L, nrow(row_nb) == 1L)
-
-df_d1 <- rbind(
-  data.frame(pos = "Verbs", x = dv_b$log_C_distinct, y = dv_b$v_breadth_prop, stringsAsFactors = FALSE),
-  data.frame(pos = "Nouns", x = dn_b$log_C_distinct, y = dn_b$n_breadth_prop, stringsAsFactors = FALSE)
-)
-df_d1$pos <- factor(df_d1$pos, levels = c("Verbs", "Nouns"))
-
-pD1 <- ggplot(df_d1, aes(x = x, y = y, colour = pos, fill = pos, shape = pos, linetype = pos)) +
-  geom_smooth(method = "lm", formula = y ~ x, alpha = 0.14, linewidth = 0.65) +
-  geom_point(size = 1.45, alpha = 0.85) +
-  annotate("text", x = 5.65, y = -0.18, hjust = 1, vjust = 0,
-           label = sprintf("N (n=%d): r=%.2f, \u03c1=%.2f, PGLS \u03b2=%.2f\nV (n=%d): r=%.2f, \u03c1=%.2f, PGLS \u03b2=%.2f",
-                           row_nb$n_overlap, row_nb$pearson_r, row_nb$spearman_rho, row_nb$pgls_std_beta,
-                           row_vb$n_overlap, row_vb$pearson_r, row_vb$spearman_rho, row_vb$pgls_std_beta),
-           size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.08, family = "Helvetica") +
-  scale_colour_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), name = NULL) +
-  scale_fill_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), name = NULL) +
-  scale_shape_manual(values = c("Verbs" = 16, "Nouns" = 17), name = NULL) +
-  scale_linetype_manual(values = c("Verbs" = "solid", "Nouns" = "dashed"), name = NULL) +
-  scale_x_continuous(breaks = c(1, 2, 3, 4, 5)) +
-  scale_y_continuous(breaks = c(0, 0.5, 1.0), labels = c("0", "0.5", "1")) +
-  coord_cartesian(xlim = c(0.6, 5.75), ylim = c(-0.22, 1.24)) +
+  scale_shape_manual(
+    values = setNames(c(21, 23), rep_levels),
+    name = NULL,
+    guide = guide_legend(order = 1, override.aes = list(fill = c("white", INK_BODY), colour = INK_BODY, size = 2.2))
+  ) +
+  scale_fill_identity() +
+  scale_x_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0, 2.5),
+                     labels = c("0", "0.5", "1.0", "1.5", "2.0", "2.5"),
+                     expand = c(0, 0)) +
+  scale_y_continuous(breaks = y_ticks, labels = y_labs, expand = c(0, 0)) +
+  coord_cartesian(xlim = c(-0.05, 2.68), ylim = c(y_bot, y_top)) +
   labs(
-    title = "d   Cross-track construct validity (Track 1)",
-    x = expression("Log distinct paradigm cells (" * log * " |" * italic(C) * "|)"),
-    y = "Track-1 breadth"
+    title = sprintf("c   Orthography vs. Gold IPA across paired units (n = %d)", n_pairs),
+    x = expression("Conditional paradigm entropy " * italic(H)[tree] * " (bits)"),
+    y = NULL
   ) +
   theme_track2() +
   theme(
-    legend.position = c(0.30, 0.93),
-    legend.direction = "horizontal",
-    legend.background = element_rect(fill = "white", colour = NA),
-    legend.key.height = unit(7.5, "pt"),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.spacing.x = unit(12, "pt"),
+    strip.background = element_blank(),
+    strip.text = element_text(colour = INK_BODY, face = "bold", size = 8.0, margin = margin(b = 3)),
+    axis.text.y = element_text(colour = INK_BODY, size = 7.0, margin = margin(r = 3)),
+    axis.text.x = element_text(colour = INK2, size = 7.0),
+    legend.position = "top",
+    legend.box = "horizontal",
+    legend.margin = margin(t = 0, b = 2, l = 0, r = 0),
+    legend.box.margin = margin(t = 0, b = 1),
+    legend.spacing.x = unit(10, "pt"),
+    legend.key.height = unit(8, "pt"),
     legend.text = element_text(size = 7.0, colour = INK_BODY),
-    plot.margin = margin(5, 6, 2, 5)
+    plot.margin = margin(6, 6, 4, 5)
   )
 
-# Subpanel D2: Nominal H_tree vs Track-1 NA-masked nominal irregularity
-# Uses observed n_irreg_prop (plus dynamic theta_n_irreg_eap annotation if exported)
-d_nirr <- subset(ld_n, !is.na(n_irreg_prop) & is.finite(h_tree_bits))
-row_ni <- subset(ct, comparison == "H_tree_N_vs_Track1_n_irreg_prop")
-stopifnot(nrow(row_ni) == 1L)
-
-eap_file <- file.path(root_dir, "analyses/grambank/latent_sem/results_domain/sem_latent_eap.csv")
-eap_note <- ""
-if (file.exists(eap_file)) {
-  eap_df <- read.csv(eap_file, stringsAsFactors = FALSE)
-  eap_col <- intersect(c("theta_n_irreg_eap", "n_irreg_eap", "theta_n_irreg"), names(eap_df))
-  if (length(eap_col) >= 1L) {
-    m_eap <- merge(ld_n[, c("glottocode", "h_tree_bits")],
-                   eap_df[, c("glottocode", eap_col[1]), drop = FALSE],
-                   by = "glottocode")
-    m_eap <- m_eap[is.finite(m_eap$h_tree_bits) & is.finite(m_eap[[eap_col[1]]]), , drop = FALSE]
-    if (nrow(m_eap) >= 8L) {
-      r_e <- cor(m_eap$h_tree_bits, m_eap[[eap_col[1]]])
-      rho_e <- suppressWarnings(cor(m_eap$h_tree_bits, m_eap[[eap_col[1]]], method = "spearman"))
-      eap_note <- sprintf("\nLatent \u03b8 (n=%d): r=%.2f, \u03c1=%.2f", nrow(m_eap), r_e, rho_e)
-    }
-  }
-}
-
-set.seed(2026)
-d_nirr$y_jit <- pmin(1.03, pmax(-0.03, d_nirr$n_irreg_prop + runif(nrow(d_nirr), -0.022, 0.022)))
-
-nirr_spec <- data.frame(
-  glottocode = c("mode1248", "iris1253", "russ1263"),
-  short = c("Mod. Greek", "Irish", "Russian"),
-  dx    = c(-0.08, -0.25,  0.14),
-  dy    = c( 0.16,  0.12,  0.00),
-  hjust = c( 1.00,  1.00,  0.00),
-  stringsAsFactors = FALSE
-)
-lab_ni <- merge(d_nirr, nirr_spec, by = "glottocode")
-
-pD2 <- ggplot(d_nirr, aes(x = h_tree_bits, y = y_jit)) +
-  geom_smooth(aes(y = n_irreg_prop), method = "lm", formula = y ~ x,
-              colour = COL_NOUN, fill = COL_NOUN, alpha = 0.16, linewidth = 0.7) +
-  geom_point(colour = COL_NOUN, shape = 17, size = 1.55, alpha = 0.85) +
-  geom_text(data = lab_ni,
-            aes(x = h_tree_bits + dx, y = y_jit + dy, label = short, hjust = hjust),
-            size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
-  annotate("text", x = 5.45, y = -0.44, hjust = 1, vjust = 0,
-           label = sprintf("n=%d: r=%.2f, \u03c1=%.2f, PGLS \u03b2=%.2f%s",
-                           row_ni$n_overlap, row_ni$pearson_r, row_ni$spearman_rho,
-                           row_ni$pgls_std_beta, eap_note),
-           size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.08, family = "Helvetica") +
-  scale_x_continuous(breaks = c(0, 1, 2, 3, 4, 5)) +
-  scale_y_continuous(breaks = c(0, 0.5, 1.0), labels = c("0", "0.5", "1")) +
-  coord_cartesian(xlim = c(0, 5.55), ylim = c(-0.48, 1.15)) +
-  labs(
-    x = expression("Nominal MGL " * italic(H)[tree] * " (bits)"),
-    y = "Noun irreg. share"
-  ) +
-  theme_track2() +
-  theme(plot.margin = margin(2, 6, 5, 5))
-
-pD <- pD1 / pD2
-
-fig2 <- (pA | pB) / (pC | pD)
-save_track2_fig(fig2, fig_dir, "fig2_mgl_validation", width = 6.5, height = 5.9, dpi = 300)
+fig2 <- (pA | pB) / pC + plot_layout(heights = c(0.95, 1.25))
+save_track2_fig(fig2, fig_dir, "fig2_mgl_validation", width = 6.5, height = 6.4, dpi = 300)
