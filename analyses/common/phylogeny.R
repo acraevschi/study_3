@@ -19,7 +19,8 @@ suppressPackageStartupMessages(library(ape))
 #   osse1243 (Ossetian)   -> iron1242 (Iron Ossetian)
 #   tuuu1240 (Tu/Monguor) -> minh1238 (Mangghuer)
 #   ngon1269 (Ngoni)      -> tanz1241 (Tanzanian Ngoni)
-#   turo1239 (Turoyo)     -> mlah1239 (Mlahso)
+#   turo1239 (Turoyo)     -> mlah1239 (Mlahso; retained for general Bouckaert-Glottolog 5.3
+#                            compatibility, though inert in Track 1 after remapping Syrian -> nort3139)
 BOUCKAERT_SPLIT_MAP <- c(
   osse1243 = "iron1242",
   tuuu1240 = "minh1238",
@@ -54,14 +55,15 @@ load_bouckaert_tree <- function(nwk_path = NULL, gz_path = NULL, apply_split_map
   if (!file.exists(nwk_path)) {
     if (is.null(gz_path)) {
       gz_candidates <- c(
-        "analyses/gelato_feasibility_2026_10_01/sources/trees/v2.0.0_global-language-summary-tree-relabelled_cartoonised.tree.gz",
-        "../../gelato_feasibility_2026_10_01/sources/trees/v2.0.0_global-language-summary-tree-relabelled_cartoonised.tree.gz",
         "v2.0.0_global-language-summary-tree-relabelled_cartoonised.tree.gz"
       )
       gz_path <- gz_candidates[file.exists(gz_candidates)][1]
     }
     if (is.na(gz_path) || !file.exists(gz_path)) {
-      stop("Cannot find Bouckaert v2.0.0 tree at ", nwk_path)
+      stop(
+        "Cannot find canonical tracked Bouckaert v2.0.0 tree at ", nwk_path,
+        " (pass gz_path explicitly if extracting from a local v2.0.0 .tree.gz archive)."
+      )
     }
     dir.create(dirname(nwk_path), recursive = TRUE, showWarnings = FALSE)
     con <- gzfile(gz_path, "rt")

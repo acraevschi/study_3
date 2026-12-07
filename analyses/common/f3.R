@@ -39,10 +39,50 @@ MIN_N_REF <- if (length(args) >= 4L && nzchar(args[4])) as.integer(args[4]) else
 
 out_dir <- "analyses/common/data"
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-src <- "analyses/gelato_feasibility_2026_10_01/sources"
+src <- "analyses/common/sources"
 adm_src <- file.path(src, "zenodo_15263706/geneticAdmixture-linguisticDiffusion/input")
 
 m <- read.csv(file.path(adm_src, "GeLaTo-population-glottocode-mapping.csv"), stringsAsFactors = FALSE)
+
+# Canonical manual overrides for 5 verified population-language errors in the upstream
+# Graff et al. (2025) / GeLaTo mapping (leaving the raw CSV untouched as immutable provenance).
+# Mirrored identically in `analyses/common/genetics.py` (`GELATO_POPULATION_REMAPPINGS`).
+#
+# Remapped (5 true GeLaTo/Graff errors):
+#   1. Cypriot: cypr1248 (afro1255, Cypriot Arabic) -> cypr1249 (indo1319, Cypriot Greek;
+#      0/195 in Grambank). Cross-family error (Afro-Asiatic vs Indo-European) that also
+#      corrupted out-of-family f3 donor selection (`best_pop3`) and FST neighbor regimes.
+#   2. Syrian: turo1239 / mlah1239 (afro1255, Neo-Aramaic Turoyo/Mlahso) -> nort3139
+#      (afro1255, Levantine Arabic; 158/195 in Grambank, matching Jordanian/Lebanese).
+#      Cross-branch Semitic error (Northwest Semitic vs Central Semitic Arabic).
+#   3. Mixe: olut1240 (mixe1284, Veracruz Oluta Popoluca) -> tlah1239 (mixe1284, Oaxaca
+#      Tlahuitoltepec Mixe; 0/195 in Grambank). Distinct Mixean sub-branch & state (208 km).
+#   4. Altaian_Kizhi: nort2686 (turk1311, Northern Altai via tuba1280) -> sout2694
+#      (turk1311, Southern Altai; 0/195 in Grambank, matching Altaian / Altaian_Telengit).
+#      Cross-branch Turkic error (South Siberian vs Kipchak).
+#   5. Kaitag: darg1241 (nakh1245, North-Central Dargwa) -> kajt1238 (nakh1245, Kajtak;
+#      0/195 in Grambank). Distinct Dargwic language; darg1241 remains in Grambank main &
+#      strict via Darginian (n=8), so zero languages are lost.
+#
+# Intentionally retained (NOT remapped; documented Grambank sister proxies + PI decision):
+#   - Albanian -> gheg1238 (Gheg Albanian proxying tosk1239; kept untouched per PI).
+#   - Yemen_Ad_Dali (n=5), Yemen_Ibb (n=2, excluded by n>=3) -> sana1295 (Sanaani Arabic
+#     proxying taiz1242, which has 0/195 features in Grambank).
+#   - Guarani_GN (n=7), Guarani_KW (n=9) -> mbya1239 (Mbya Guarani proxying chir1286 /
+#     kaiw1246, which have 0/195 features in Grambank; dropped in strict/no_doubtful).
+GELATO_POPULATION_REMAPPINGS <- data.frame(
+  PopName = c("Cypriot", "Syrian", "Mixe", "Altaian_Kizhi", "Kaitag"),
+  glottocodeBase = c("cypr1249", "nort3139", "tlah1239", "sout2694", "kajt1238"),
+  glottologFamily = c("indo1319", "afro1255", "mixe1284", "turk1311", "nakh1245"),
+  stringsAsFactors = FALSE
+)
+for (ri in seq_len(nrow(GELATO_POPULATION_REMAPPINGS))) {
+  idx_ov <- which(m$PopName == GELATO_POPULATION_REMAPPINGS$PopName[ri])
+  if (length(idx_ov)) {
+    m$glottocodeBase[idx_ov] <- GELATO_POPULATION_REMAPPINGS$glottocodeBase[ri]
+    m$glottologFamily[idx_ov] <- GELATO_POPULATION_REMAPPINGS$glottologFamily[ri]
+  }
+}
 g <- read.csv(file.path(src, "gelato_c625fdc/cldf/populations.csv"), stringsAsFactors = FALSE)
 gid <- read.csv(file.path(adm_src, "MegaAdmixtureCatalogue/ADMIXTURE/GeneticInfoID.csv"), stringsAsFactors = FALSE)
 glot <- read.csv("external/glottolog-cldf/cldf/languages.csv", stringsAsFactors = FALSE)
@@ -55,11 +95,7 @@ pops_all <- setdiff(
   c("", grep("^block_lengths", list.files(f2dir), value = TRUE))
 )
 
-al_path <- if (file.exists(file.path(out_dir, "analysis_links.csv"))) {
-  file.path(out_dir, "analysis_links.csv")
-} else {
-  "outputs/pcfp_v2_links_2026_10_20/typology/analysis_links.csv"
-}
+al_path <- file.path(out_dir, "analysis_links.csv")
 al <- read.csv(al_path, stringsAsFactors = FALSE)
 al_main <- al[al$analysis == "main", ]
 

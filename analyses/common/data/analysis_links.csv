@@ -16,7 +16,7 @@ main,Algerian,alge1239,Algerian Arabic,exact,False,rule:exact,,5,False,False
 main,Algonquin,algo1255,Algonquin,exact,False,rule:exact,,9,False,False
 main,Altaian,sout2694,Southern Altai,exact,False,rule:exact,,7,False,False
 main,Altaian_Chelkans,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,7,False,False
-main,Altaian_Kizhi,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,12,False,False
+main,Altaian_Kizhi,sout2694,Southern Altai,exact,False,person:Alexandru Craevschi,,12,False,False
 main,Altaian_Telengit,sout2694,Southern Altai,dialect_rollup,False,rule:dialect_rollup,,6,False,False
 main,Ami,amis1246,Amis,exact,False,rule:exact,,10,True,True
 main,Apalai,apal1257,Apalaí,exact,False,rule:exact,,4,False,False
@@ -106,7 +106,7 @@ main,Cree,plai1258,Plains Cree,proxy_gbi_tli,True,rule:graff_gbi_stand_in,endang
 main,Croatian,sout1528,Serbian-Croatian-Bosnian,dialect_rollup,False,rule:dialect_rollup,,10,True,True
 main,Cusco,cusc1236,Cusco Quechua,exact,False,rule:exact,,3,True,True
 main,Cusco2,cusc1236,Cusco Quechua,exact,False,rule:exact,,7,True,True
-main,Cypriot,cypr1248,Cypriot Arabic,exact,False,person:Alexandru Craevschi,wrong_code,8,True,True
+main,Cypriot,cypr1249,Cypriot Greek,exact,False,person:Alexandru Craevschi,,8,False,False
 main,Czech,czec1258,Czech,exact,False,rule:exact,,10,True,True
 main,Dai,luuu1242,Lü,exact,False,rule:exact,,10,False,False
 main,Damara,nama1264,Nama (Namibia),exact,False,rule:exact,,13,True,False
@@ -204,7 +204,7 @@ main,Jordanian,nort3139,Levantine Arabic,dialect_rollup,False,person:Alexandru C
 main,Ju_hoan_North,juho1239,South-Eastern Ju,exact,False,rule:exact,,16,True,False
 main,Ju_hoan_South,juho1239,South-Eastern Ju,exact,False,rule:exact,,9,True,False
 main,Kabardinian,kaba1278,Kabardian,exact,False,rule:exact,,10,True,True
-main,Kaitag,darg1241,North-Central Dargwa,exact,False,person:Alexandru Craevschi,wrong_code,8,True,True
+main,Kaitag,kajt1238,Kajtak,exact,False,person:Alexandru Craevschi,,8,False,False
 main,Kalash,kala1372,Chitral Kalasha,exact,False,rule:exact,,19,False,False
 main,Kalmyk,kalm1243,Oirad-Kalmyk-Darkhat,exact,False,rule:exact,,10,True,True
 main,Kamentsa,cams1241,Camsá,exact,False,rule:exact,,4,True,True
@@ -290,7 +290,7 @@ main,Melamela,mera1242,Meramera,exact,False,rule:exact,,10,True,False
 main,Mende,mend1266,Mende (Sierra Leone),exact,False,rule:exact,,8,True,True
 main,Mengen,meng1267,Mengen,exact,False,rule:exact,,10,True,False
 main,Miao,hmon1333,Hmong Daw,exact,False,rule:exact,,10,False,False
-main,Mixe,olut1240,Oluta Popoluca,group_map_down,False,rule:group_map_down,endangered,10,True,True
+main,Mixe,tlah1239,Tlahuitoltepec Mixe,exact,False,person:Alexandru Craevschi,,10,False,False
 main,Mixtec,sant1436,Santa María Zacatepec Mixtec,proxy_gbi,True,rule:graff_gbi_stand_in,stand_in_no_own_language,12,True,True
 main,Moldavian,roma1327,Romanian,dialect_rollup,False,rule:dialect_rollup,,10,False,False
 main,Mongol_Khalkh_Sainnoyon,halh1238,Halh Mongolian,proxy_gbi_tli,True,rule:graff_gbi_stand_in,stand_in_no_own_language,8,True,True
@@ -407,8 +407,7 @@ main,Spanish_Valencia,stan1289,Catalan,exact,False,rule:exact,,5,True,True
 main,Sulka_Ganai,sulk1246,Sulka,exact,False,rule:exact,,10,True,False
 main,Sulka_Watwat,sulk1246,Sulka,exact,False,rule:exact,,9,True,False
 main,Surui,suru1262,Suruí,exact,False,rule:exact,,12,True,False
-main,Syrian,mlah1239,Mlahsô,proxy_gbi,True,rule:graff_gbi_stand_in,endangered;diaspora;stand_in_other_language,8,True,True
-main,Syrian,turo1239,Turoyo,exact,False,person:Alexandru Craevschi,diaspora,8,False,False
+main,Syrian,nort3139,Levantine Arabic,exact,False,person:Alexandru Craevschi,diaspora,8,True,True
 main,Taa_East,huaa1248,East Taa,exact,False,rule:exact,,8,True,True
 main,Taa_North,huaa1248,East Taa,proxy_gbi,True,rule:graff_gbi_stand_in,stand_in_other_language,11,True,True
 main,Taa_North,xooo1239,West !Xoon,exact,False,rule:exact,,11,False,False
@@ -548,7 +547,7 @@ no_doubtful_language,Algerian,alge1239,Algerian Arabic,exact,False,rule:exact,,5
 no_doubtful_language,Algonquin,algo1255,Algonquin,exact,False,rule:exact,,9,False,False
 no_doubtful_language,Altaian,sout2694,Southern Altai,exact,False,rule:exact,,7,False,False
 no_doubtful_language,Altaian_Chelkans,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,7,False,False
-no_doubtful_language,Altaian_Kizhi,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,12,False,False
+no_doubtful_language,Altaian_Kizhi,sout2694,Southern Altai,exact,False,person:Alexandru Craevschi,,12,False,False
 no_doubtful_language,Altaian_Telengit,sout2694,Southern Altai,dialect_rollup,False,rule:dialect_rollup,,6,False,False
 no_doubtful_language,Ami,amis1246,Amis,exact,False,rule:exact,,10,True,True
 no_doubtful_language,Apalai,apal1257,Apalaí,exact,False,rule:exact,,4,False,False
@@ -631,6 +630,7 @@ no_doubtful_language,Cofan,cofa1242,Cofán,exact,False,rule:exact,,4,True,True
 no_doubtful_language,Croatian,sout1528,Serbian-Croatian-Bosnian,dialect_rollup,False,rule:dialect_rollup,,10,True,True
 no_doubtful_language,Cusco,cusc1236,Cusco Quechua,exact,False,rule:exact,,3,True,True
 no_doubtful_language,Cusco2,cusc1236,Cusco Quechua,exact,False,rule:exact,,7,True,True
+no_doubtful_language,Cypriot,cypr1249,Cypriot Greek,exact,False,person:Alexandru Craevschi,,8,False,False
 no_doubtful_language,Czech,czec1258,Czech,exact,False,rule:exact,,10,True,True
 no_doubtful_language,Dai,luuu1242,Lü,exact,False,rule:exact,,10,False,False
 no_doubtful_language,Damara,nama1264,Nama (Namibia),exact,False,rule:exact,,13,True,False
@@ -698,6 +698,7 @@ no_doubtful_language,Japanese,nucl1643,Japanese,group_map_down,False,rule:group_
 no_doubtful_language,Ju_hoan_North,juho1239,South-Eastern Ju,exact,False,rule:exact,,16,True,False
 no_doubtful_language,Ju_hoan_South,juho1239,South-Eastern Ju,exact,False,rule:exact,,9,True,False
 no_doubtful_language,Kabardinian,kaba1278,Kabardian,exact,False,rule:exact,,10,True,True
+no_doubtful_language,Kaitag,kajt1238,Kajtak,exact,False,person:Alexandru Craevschi,,8,False,False
 no_doubtful_language,Kalash,kala1372,Chitral Kalasha,exact,False,rule:exact,,19,False,False
 no_doubtful_language,Kalmyk,kalm1243,Oirad-Kalmyk-Darkhat,exact,False,rule:exact,,10,True,True
 no_doubtful_language,Kamentsa,cams1241,Camsá,exact,False,rule:exact,,4,True,True
@@ -778,6 +779,7 @@ no_doubtful_language,Melamela,mera1242,Meramera,exact,False,rule:exact,,10,True,
 no_doubtful_language,Mende,mend1266,Mende (Sierra Leone),exact,False,rule:exact,,8,True,True
 no_doubtful_language,Mengen,meng1267,Mengen,exact,False,rule:exact,,10,True,False
 no_doubtful_language,Miao,hmon1333,Hmong Daw,exact,False,rule:exact,,10,False,False
+no_doubtful_language,Mixe,tlah1239,Tlahuitoltepec Mixe,exact,False,person:Alexandru Craevschi,,10,False,False
 no_doubtful_language,Mixtec,sant1436,Santa María Zacatepec Mixtec,proxy_gbi,True,rule:graff_gbi_stand_in,stand_in_no_own_language,12,True,True
 no_doubtful_language,Moldavian,roma1327,Romanian,dialect_rollup,False,rule:dialect_rollup,,10,False,False
 no_doubtful_language,Mongol_Khalkh_Sainnoyon,halh1238,Halh Mongolian,proxy_gbi_tli,True,rule:graff_gbi_stand_in,stand_in_no_own_language,8,True,True
@@ -1007,7 +1009,7 @@ no_other_language_stand_ins,Algerian,alge1239,Algerian Arabic,exact,False,rule:e
 no_other_language_stand_ins,Algonquin,algo1255,Algonquin,exact,False,rule:exact,,9,False,False
 no_other_language_stand_ins,Altaian,sout2694,Southern Altai,exact,False,rule:exact,,7,False,False
 no_other_language_stand_ins,Altaian_Chelkans,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,7,False,False
-no_other_language_stand_ins,Altaian_Kizhi,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,12,False,False
+no_other_language_stand_ins,Altaian_Kizhi,sout2694,Southern Altai,exact,False,person:Alexandru Craevschi,,12,False,False
 no_other_language_stand_ins,Altaian_Telengit,sout2694,Southern Altai,dialect_rollup,False,rule:dialect_rollup,,6,False,False
 no_other_language_stand_ins,Ami,amis1246,Amis,exact,False,rule:exact,,10,True,True
 no_other_language_stand_ins,Apalai,apal1257,Apalaí,exact,False,rule:exact,,4,False,False
@@ -1092,7 +1094,7 @@ no_other_language_stand_ins,Cree,plai1258,Plains Cree,proxy_gbi_tli,True,rule:gr
 no_other_language_stand_ins,Croatian,sout1528,Serbian-Croatian-Bosnian,dialect_rollup,False,rule:dialect_rollup,,10,True,True
 no_other_language_stand_ins,Cusco,cusc1236,Cusco Quechua,exact,False,rule:exact,,3,True,True
 no_other_language_stand_ins,Cusco2,cusc1236,Cusco Quechua,exact,False,rule:exact,,7,True,True
-no_other_language_stand_ins,Cypriot,cypr1248,Cypriot Arabic,exact,False,person:Alexandru Craevschi,wrong_code,8,True,True
+no_other_language_stand_ins,Cypriot,cypr1249,Cypriot Greek,exact,False,person:Alexandru Craevschi,,8,False,False
 no_other_language_stand_ins,Czech,czec1258,Czech,exact,False,rule:exact,,10,True,True
 no_other_language_stand_ins,Dai,luuu1242,Lü,exact,False,rule:exact,,10,False,False
 no_other_language_stand_ins,Damara,nama1264,Nama (Namibia),exact,False,rule:exact,,13,True,False
@@ -1186,7 +1188,7 @@ no_other_language_stand_ins,Jordanian,nort3139,Levantine Arabic,dialect_rollup,F
 no_other_language_stand_ins,Ju_hoan_North,juho1239,South-Eastern Ju,exact,False,rule:exact,,16,True,False
 no_other_language_stand_ins,Ju_hoan_South,juho1239,South-Eastern Ju,exact,False,rule:exact,,9,True,False
 no_other_language_stand_ins,Kabardinian,kaba1278,Kabardian,exact,False,rule:exact,,10,True,True
-no_other_language_stand_ins,Kaitag,darg1241,North-Central Dargwa,exact,False,person:Alexandru Craevschi,wrong_code,8,True,True
+no_other_language_stand_ins,Kaitag,kajt1238,Kajtak,exact,False,person:Alexandru Craevschi,,8,False,False
 no_other_language_stand_ins,Kalash,kala1372,Chitral Kalasha,exact,False,rule:exact,,19,False,False
 no_other_language_stand_ins,Kalmyk,kalm1243,Oirad-Kalmyk-Darkhat,exact,False,rule:exact,,10,True,True
 no_other_language_stand_ins,Kamentsa,cams1241,Camsá,exact,False,rule:exact,,4,True,True
@@ -1271,7 +1273,7 @@ no_other_language_stand_ins,Melamela,mera1242,Meramera,exact,False,rule:exact,,1
 no_other_language_stand_ins,Mende,mend1266,Mende (Sierra Leone),exact,False,rule:exact,,8,True,True
 no_other_language_stand_ins,Mengen,meng1267,Mengen,exact,False,rule:exact,,10,True,False
 no_other_language_stand_ins,Miao,hmon1333,Hmong Daw,exact,False,rule:exact,,10,False,False
-no_other_language_stand_ins,Mixe,olut1240,Oluta Popoluca,group_map_down,False,rule:group_map_down,endangered,10,True,True
+no_other_language_stand_ins,Mixe,tlah1239,Tlahuitoltepec Mixe,exact,False,person:Alexandru Craevschi,,10,False,False
 no_other_language_stand_ins,Mixtec,sant1436,Santa María Zacatepec Mixtec,proxy_gbi,True,rule:graff_gbi_stand_in,stand_in_no_own_language,12,True,True
 no_other_language_stand_ins,Moldavian,roma1327,Romanian,dialect_rollup,False,rule:dialect_rollup,,10,False,False
 no_other_language_stand_ins,Mongol_Khalkh_Sainnoyon,halh1238,Halh Mongolian,proxy_gbi_tli,True,rule:graff_gbi_stand_in,stand_in_no_own_language,8,True,True
@@ -1386,7 +1388,7 @@ no_other_language_stand_ins,Spanish_Valencia,stan1289,Catalan,exact,False,rule:e
 no_other_language_stand_ins,Sulka_Ganai,sulk1246,Sulka,exact,False,rule:exact,,10,True,False
 no_other_language_stand_ins,Sulka_Watwat,sulk1246,Sulka,exact,False,rule:exact,,9,True,False
 no_other_language_stand_ins,Surui,suru1262,Suruí,exact,False,rule:exact,,12,True,False
-no_other_language_stand_ins,Syrian,turo1239,Turoyo,exact,False,person:Alexandru Craevschi,diaspora,8,False,False
+no_other_language_stand_ins,Syrian,nort3139,Levantine Arabic,exact,False,person:Alexandru Craevschi,diaspora,8,True,True
 no_other_language_stand_ins,Taa_East,huaa1248,East Taa,exact,False,rule:exact,,8,True,True
 no_other_language_stand_ins,Taa_North,xooo1239,West !Xoon,exact,False,rule:exact,,11,False,False
 no_other_language_stand_ins,Taa_West,xooo1239,West !Xoon,exact,False,rule:exact,,15,False,False
@@ -1523,7 +1525,7 @@ strict,Algerian,alge1239,Algerian Arabic,exact,False,rule:exact,,5,False,False
 strict,Algonquin,algo1255,Algonquin,exact,False,rule:exact,,9,False,False
 strict,Altaian,sout2694,Southern Altai,exact,False,rule:exact,,7,False,False
 strict,Altaian_Chelkans,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,7,False,False
-strict,Altaian_Kizhi,nort2686,Northern Altai,dialect_rollup,False,rule:dialect_rollup,,12,False,False
+strict,Altaian_Kizhi,sout2694,Southern Altai,exact,False,person:Alexandru Craevschi,,12,False,False
 strict,Altaian_Telengit,sout2694,Southern Altai,dialect_rollup,False,rule:dialect_rollup,,6,False,False
 strict,Ami,amis1246,Amis,exact,False,rule:exact,,10,True,True
 strict,Apalai,apal1257,Apalaí,exact,False,rule:exact,,4,False,False
@@ -1601,6 +1603,7 @@ strict,Cofan,cofa1242,Cofán,exact,False,rule:exact,,4,True,True
 strict,Croatian,sout1528,Serbian-Croatian-Bosnian,dialect_rollup,False,rule:dialect_rollup,,10,True,True
 strict,Cusco,cusc1236,Cusco Quechua,exact,False,rule:exact,,3,True,True
 strict,Cusco2,cusc1236,Cusco Quechua,exact,False,rule:exact,,7,True,True
+strict,Cypriot,cypr1249,Cypriot Greek,exact,False,person:Alexandru Craevschi,,8,False,False
 strict,Czech,czec1258,Czech,exact,False,rule:exact,,10,True,True
 strict,Dai,luuu1242,Lü,exact,False,rule:exact,,10,False,False
 strict,Damara,nama1264,Nama (Namibia),exact,False,rule:exact,,13,True,False
@@ -1665,6 +1668,7 @@ strict,Japanese,nucl1643,Japanese,group_map_down,False,rule:group_map_down,,30,T
 strict,Ju_hoan_North,juho1239,South-Eastern Ju,exact,False,rule:exact,,16,True,False
 strict,Ju_hoan_South,juho1239,South-Eastern Ju,exact,False,rule:exact,,9,True,False
 strict,Kabardinian,kaba1278,Kabardian,exact,False,rule:exact,,10,True,True
+strict,Kaitag,kajt1238,Kajtak,exact,False,person:Alexandru Craevschi,,8,False,False
 strict,Kalash,kala1372,Chitral Kalasha,exact,False,rule:exact,,19,False,False
 strict,Kalmyk,kalm1243,Oirad-Kalmyk-Darkhat,exact,False,rule:exact,,10,True,True
 strict,Kamentsa,cams1241,Camsá,exact,False,rule:exact,,4,True,True
@@ -1745,6 +1749,7 @@ strict,Melamela,mera1242,Meramera,exact,False,rule:exact,,10,True,False
 strict,Mende,mend1266,Mende (Sierra Leone),exact,False,rule:exact,,8,True,True
 strict,Mengen,meng1267,Mengen,exact,False,rule:exact,,10,True,False
 strict,Miao,hmon1333,Hmong Daw,exact,False,rule:exact,,10,False,False
+strict,Mixe,tlah1239,Tlahuitoltepec Mixe,exact,False,person:Alexandru Craevschi,,10,False,False
 strict,Mixtec,sant1436,Santa María Zacatepec Mixtec,proxy_gbi,True,rule:graff_gbi_stand_in,stand_in_no_own_language,12,True,True
 strict,Moldavian,roma1327,Romanian,dialect_rollup,False,rule:dialect_rollup,,10,False,False
 strict,Mongol_Khalkh_Sainnoyon,halh1238,Halh Mongolian,proxy_gbi_tli,True,rule:graff_gbi_stand_in,stand_in_no_own_language,8,True,True

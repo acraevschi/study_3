@@ -30,13 +30,13 @@ COMMON_DIR = Path(__file__).resolve().parent
 DATA_DIR = COMMON_DIR / "data"
 ROOT = COMMON_DIR.parents[1]
 
-ARCH_DIR = ROOT / "analyses/gelato_feasibility_2026_10_01/sources/zenodo_15263706/geneticAdmixture-linguisticDiffusion"
+ARCH_DIR = ROOT / "analyses/common/sources/zenodo_15263706/geneticAdmixture-linguisticDiffusion"
 ADM_DIR = ARCH_DIR / "input/MegaAdmixtureCatalogue/ADMIXTURE"
 GELATO_DATA_CSV = (
-    ROOT / "analyses/gelato_feasibility_2026_10_01/sources/gelato_c625fdc/datasets/HumanOrigins_AutosomalSNP/data.csv"
+    ROOT / "analyses/common/sources/gelato_c625fdc/datasets/HumanOrigins_AutosomalSNP/data.csv"
 )
 GELATO_POPS_CSV = (
-    ROOT / "analyses/gelato_feasibility_2026_10_01/sources/gelato_c625fdc/cldf/populations.csv"
+    ROOT / "analyses/common/sources/gelato_c625fdc/cldf/populations.csv"
 )
 ZENODO_EXT_DIR = ROOT / "external/zenodo_15263706"
 FST_CSV_CANDIDATES: tuple[Path, ...] = (
@@ -55,6 +55,42 @@ N_BOOT: int = 400
 SEED: int = 20261021
 
 POP_BOOT_MEASURES: tuple[str, ...] = ("pop_ent", "het", "support", "amount", "sqrt_het")
+
+# Canonical manual overrides for 5 verified population–language errors in the upstream
+# Graff et al. (2025) / GeLaTo mapping (`GeLaTo-population-glottocode-mapping.csv`),
+# leaving the raw upstream CSV untouched as immutable provenance. Mirrored identically
+# in `analyses/common/f3.R` and reflected in `analyses/common/data/analysis_links.csv`
+# and `analyses/common/data/gelato_link_review.csv`.
+#
+# Remapped (5 true GeLaTo/Graff errors):
+#   1. Cypriot: cypr1248 (afro1255, Cypriot Arabic) -> cypr1249 (indo1319, Cypriot Greek;
+#      0/195 in Grambank). Cross-family error (Afro-Asiatic vs Indo-European) that also
+#      corrupted out-of-family f3 donor selection (`best_pop3`) and FST neighbor regimes.
+#   2. Syrian: turo1239 / mlah1239 (afro1255, Neo-Aramaic Turoyo/Mlahso) -> nort3139
+#      (afro1255, Levantine Arabic; 158/195 in Grambank, matching Jordanian/Lebanese).
+#      Cross-branch Semitic error (Northwest Semitic vs Central Semitic Arabic).
+#   3. Mixe: olut1240 (mixe1284, Veracruz Oluta Popoluca) -> tlah1239 (mixe1284, Oaxaca
+#      Tlahuitoltepec Mixe; 0/195 in Grambank). Distinct Mixean sub-branch & state (208 km).
+#   4. Altaian_Kizhi: nort2686 (turk1311, Northern Altai via tuba1280) -> sout2694
+#      (turk1311, Southern Altai; 0/195 in Grambank, matching Altaian / Altaian_Telengit).
+#      Cross-branch Turkic error (South Siberian vs Kipchak).
+#   5. Kaitag: darg1241 (nakh1245, North-Central Dargwa) -> kajt1238 (nakh1245, Kajtak;
+#      0/195 in Grambank). Distinct Dargwic language; darg1241 remains in Grambank main &
+#      strict via Darginian (n=8), so zero languages are lost.
+#
+# Intentionally retained (NOT remapped; documented Grambank sister proxies + PI decision):
+#   - Albanian -> gheg1238 (Gheg Albanian proxying tosk1239; kept untouched per PI).
+#   - Yemen_Ad_Dali (n=5), Yemen_Ibb (n=2, excluded by n>=3) -> sana1295 (Sanaani Arabic
+#     proxying taiz1242, which has 0/195 features in Grambank).
+#   - Guarani_GN (n=7), Guarani_KW (n=9) -> mbya1239 (Mbya Guarani proxying chir1286 /
+#     kaiw1246, which have 0/195 features in Grambank; dropped in strict/no_doubtful).
+GELATO_POPULATION_REMAPPINGS: dict[str, dict[str, str]] = {
+    "Cypriot": {"glottocodeBase": "cypr1249", "glottologFamily": "indo1319"},
+    "Syrian": {"glottocodeBase": "nort3139", "glottologFamily": "afro1255"},
+    "Mixe": {"glottocodeBase": "tlah1239", "glottologFamily": "mixe1284"},
+    "Altaian_Kizhi": {"glottocodeBase": "sout2694", "glottologFamily": "turk1311"},
+    "Kaitag": {"glottocodeBase": "kajt1238", "glottologFamily": "nakh1245"},
+}
 
 _MASK32 = 0xFFFFFFFF
 _MASK64 = 0xFFFFFFFFFFFFFFFF
@@ -687,7 +723,11 @@ def compute_fst_neighbor_and_regime_metrics(
     gmap_by_pop: dict[str, dict[str, str]] = {}
     with open(gmap_path, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            gmap_by_pop[r["PopName"]] = r
+            pop_nm = r["PopName"]
+            if pop_nm in GELATO_POPULATION_REMAPPINGS:
+                r = dict(r)
+                r.update(GELATO_POPULATION_REMAPPINGS[pop_nm])
+            gmap_by_pop[pop_nm] = r
 
     gel_coords: dict[str, tuple[float, float]] = {}
     if GELATO_POPS_CSV.is_file():

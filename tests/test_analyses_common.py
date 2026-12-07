@@ -70,17 +70,17 @@ class TestAnalysesCommonAndGrambank(unittest.TestCase):
 
         with open(GB_DATA / "language_data.csv", encoding="utf-8") as f:
             langs = list(csv.DictReader(f))
-        self.assertEqual(len(langs), 225)
-        self.assertEqual(sum(int(r["has_pop"]) for r in langs if int(r["in_main"]) == 1), 218)
-        self.assertEqual(sum(int(r["has_area"]) for r in langs if int(r["in_main"]) == 1), 215)
+        self.assertEqual(len(langs), 222)
+        self.assertEqual(sum(int(r["has_pop"]) for r in langs if int(r["in_main"]) == 1), 217)
+        self.assertEqual(sum(int(r["has_area"]) for r in langs if int(r["in_main"]) == 1), 214)
 
         with open(GB_DATA / "populations.csv", encoding="utf-8") as f:
             pops = list(csv.DictReader(f))
-        self.assertEqual(len(pops), 364)
+        self.assertEqual(len(pops), 361)
 
         with open(GB_DATA / "individuals.csv", encoding="utf-8") as f:
             inds = list(csv.DictReader(f))
-        self.assertEqual(len(inds), 3166)
+        self.assertEqual(len(inds), 3140)
 
         with open(GB_DATA / "items_metadata.csv", encoding="utf-8") as f:
             items = list(csv.DictReader(f))
@@ -93,34 +93,34 @@ class TestAnalysesCommonAndGrambank(unittest.TestCase):
 
         with open(GB_DATA / "item_observations.csv", encoding="utf-8") as f:
             obs = list(csv.DictReader(f))
-        self.assertEqual(len(obs), 5411)
+        self.assertEqual(len(obs), 5333)
 
         with open(GB_DATA / "language_table.csv", encoding="utf-8") as f:
             ltab = list(csv.DictReader(f))
-        self.assertEqual(len(ltab), 225)
+        self.assertEqual(len(ltab), 222)
         self.assertIn("grambank_entry", ltab[0])
 
         summ = json.loads((GB_DATA / "prep_summary.json").read_text(encoding="utf-8"))
-        self.assertEqual(summ["sets"]["main"]["languages"], 225)
-        self.assertEqual(summ["sets"]["main"]["populations"], 364)
-        self.assertEqual(summ["sets"]["main"]["individuals"], 3166)
+        self.assertEqual(summ["sets"]["main"]["languages"], 222)
+        self.assertEqual(summ["sets"]["main"]["populations"], 361)
+        self.assertEqual(summ["sets"]["main"]["individuals"], 3140)
         self.assertEqual(summ["n_nonmorph_features_total"], 151)
 
         lat_summ = json.loads((GB_DATA / "latent_prep_summary.json").read_text(encoding="utf-8"))
-        self.assertEqual(lat_summ["n_languages_total"], 225)
+        self.assertEqual(lat_summ["n_languages_total"], 222)
         self.assertEqual(lat_summ["n_items_total"], 29)
         self.assertEqual(lat_summ["n_nonmorph_features_total"], 151)
-        self.assertEqual(lat_summ["n_total_observations"], 5411)
-        self.assertEqual(lat_summ["domains"]["v_breadth"]["n_lang_f3_n3"], 176)
-        self.assertEqual(lat_summ["domains"]["v_breadth"]["n_lang_f3_n5"], 167)
-        self.assertEqual(lat_summ["domains"]["n_breadth"]["n_lang_f3_n3"], 177)
-        self.assertEqual(lat_summ["domains"]["n_breadth"]["n_lang_f3_n5"], 167)
-        self.assertEqual(lat_summ["domains"]["v_irreg"]["n_lang_f3_n3"], 140)
-        self.assertEqual(lat_summ["domains"]["v_irreg"]["n_lang_f3_n5"], 133)
-        self.assertEqual(lat_summ["domains"]["n_irreg"]["n_lang_f3_n3"], 113)
-        self.assertEqual(lat_summ["domains"]["n_irreg"]["n_lang_f3_n5"], 108)
-        self.assertEqual(lat_summ["domains"]["np_agr"]["n_lang_f3_n3"], 167)
-        self.assertEqual(lat_summ["domains"]["np_agr"]["n_lang_f3_n5"], 160)
+        self.assertEqual(lat_summ["n_total_observations"], 5333)
+        self.assertEqual(lat_summ["domains"]["v_breadth"]["n_lang_f3_n3"], 174)
+        self.assertEqual(lat_summ["domains"]["v_breadth"]["n_lang_f3_n5"], 165)
+        self.assertEqual(lat_summ["domains"]["n_breadth"]["n_lang_f3_n3"], 175)
+        self.assertEqual(lat_summ["domains"]["n_breadth"]["n_lang_f3_n5"], 165)
+        self.assertEqual(lat_summ["domains"]["v_irreg"]["n_lang_f3_n3"], 138)
+        self.assertEqual(lat_summ["domains"]["v_irreg"]["n_lang_f3_n5"], 131)
+        self.assertEqual(lat_summ["domains"]["n_irreg"]["n_lang_f3_n3"], 111)
+        self.assertEqual(lat_summ["domains"]["n_irreg"]["n_lang_f3_n5"], 106)
+        self.assertEqual(lat_summ["domains"]["np_agr"]["n_lang_f3_n3"], 165)
+        self.assertEqual(lat_summ["domains"]["np_agr"]["n_lang_f3_n5"], 158)
 
         # Verify running analyses.grambank.prepare.main() reproduces all 9 files bit-for-bit
         before_bytes = {fname: (GB_DATA / fname).read_bytes() for fname in required_files}
@@ -212,7 +212,7 @@ class TestAnalysesCommonAndGrambank(unittest.TestCase):
             rows = list(csv.DictReader(f))
         main_rows = [r for r in rows if r["analysis"] == "main"]
         strict_rows = [r for r in rows if r["analysis"] == "strict"]
-        self.assertEqual(len(main_rows), 533)
+        self.assertEqual(len(main_rows), 532)
         strict_keys = {(r["population"], r["glottocode"]) for r in strict_rows}
         main_keys = {(r["population"], r["glottocode"]) for r in main_rows}
 
@@ -360,7 +360,7 @@ class TestAnalysesCommonAndGrambank(unittest.TestCase):
         # 4. Track-1 non-morphological Grambank coverage helper (z_coded_nonmorph)
         cov = compute_grambank_nonmorph_coverage()
         cov_rows = cov if isinstance(cov, list) else cov.to_dict("records")
-        self.assertEqual(len(cov_rows), 225)
+        self.assertEqual(len(cov_rows), 222)
         self.assertTrue(all(int(r["n_nonmorph_total"]) == 151 for r in cov_rows))
         z_vals = [float(r["z_coded_nonmorph"]) for r in cov_rows]
         self.assertAlmostEqual(sum(z_vals) / len(z_vals), 0.0, places=6)
@@ -388,6 +388,50 @@ class TestAnalysesCommonAndGrambank(unittest.TestCase):
         )
         proc = subprocess.run(["Rscript", "-e", r_code], cwd=ROOT, capture_output=True, text=True, check=False)
         self.assertEqual(proc.returncode, 0, f"R stage1_exposure.R dry check failed:\n{proc.stderr}\n{proc.stdout}")
+
+    def test_confirmed_gelato_population_remappings(self) -> None:
+        """Regression test for the 5 confirmed GeLaTo/Graff population-language remappings."""
+        from analyses.common.genetics import GELATO_POPULATION_REMAPPINGS
+
+        expected_remaps = {
+            "Cypriot": ("cypr1249", "indo1319"),
+            "Syrian": ("nort3139", "afro1255"),
+            "Mixe": ("tlah1239", "mixe1284"),
+            "Altaian_Kizhi": ("sout2694", "turk1311"),
+            "Kaitag": ("kajt1238", "nakh1245"),
+        }
+        self.assertEqual(set(GELATO_POPULATION_REMAPPINGS.keys()), set(expected_remaps.keys()))
+
+        # 1. f3_fixed_scores.csv: all 5 remapped glottocodes/families & Bulgarian no longer uses Cypriot as best_pop3
+        with open(COMMON_DATA / "f3_fixed_scores.csv", encoding="utf-8") as f:
+            f3_by_pop = {r["population"]: r for r in csv.DictReader(f)}
+        for pop, (gc, fam) in expected_remaps.items():
+            self.assertEqual(f3_by_pop[pop]["glottocode"], gc, f"f3_fixed_scores glottocode mismatch for {pop}")
+            self.assertEqual(f3_by_pop[pop]["family"], fam, f"f3_fixed_scores family mismatch for {pop}")
+        self.assertNotEqual(f3_by_pop["Bulgarian"]["best_pop3"], "Cypriot")
+
+        # 2. fst_neighbor_regimes.csv: all 5 remapped glottocodes/families
+        with open(COMMON_DATA / "fst_neighbor_regimes.csv", encoding="utf-8") as f:
+            fst_by_pop = {r["population"]: r for r in csv.DictReader(f)}
+        for pop, (gc, fam) in expected_remaps.items():
+            self.assertEqual(fst_by_pop[pop]["glottocode"], gc, f"fst_neighbor_regimes glottocode mismatch for {pop}")
+            self.assertEqual(fst_by_pop[pop]["family"], fam, f"fst_neighbor_regimes family mismatch for {pop}")
+
+        # 3. Track 1 Grambank language_table.csv & populations.csv
+        with open(GB_DATA / "language_table.csv", encoding="utf-8") as f:
+            gb_gcs = {r["glottocode"] for r in csv.DictReader(f)}
+        for removed_gc in ("cypr1248", "mlah1239", "olut1240"):
+            self.assertNotIn(removed_gc, gb_gcs)
+        self.assertIn("darg1241", gb_gcs)
+        self.assertIn("nort3139", gb_gcs)
+
+        with open(GB_DATA / "populations.csv", encoding="utf-8") as f:
+            gb_pops = list(csv.DictReader(f))
+        darg_pops = [r["population"] for r in gb_pops if r["glottocode"] == "darg1241"]
+        self.assertEqual(darg_pops, ["Darginian"])
+        nort_rows = [r for r in gb_pops if r["glottocode"] == "nort3139"]
+        self.assertIn("Syrian", {r["population"] for r in nort_rows})
+        self.assertEqual(sum(int(r["n_individuals"]) for r in nort_rows), 129)
 
 
 if __name__ == "__main__":
