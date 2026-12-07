@@ -1,38 +1,19 @@
 # ---------------------------------------------------------------------------
 # study_3 — PhD Study 3: inflectional complexity and genetic admixture
 #
-# Committed: code, configs, tests, docs, analyses, hash manifests and the small
-# pilot_v1 result tables. Excluded: third-party inputs (re-obtainable, hashed),
-# pinned external clones (scripts/fetch_external.sh) and bulky stage outputs
-# (regenerable from the code and the manifests).
+# Committed: code, tests, docs, analyses, data/result summaries, and pinned
+# provenance sources. Excluded: third-party external clones
+# (data_fetching/fetch_external.sh), bulky local Stan/brms fits, and local outputs.
 # ---------------------------------------------------------------------------
-
-# --- MGN paradigm inputs (third-party, 317 MB) -------------------------------
-mgn_data/*
-!mgn_data/README.md
-!mgn_data/MANIFEST.sha256
 
 # --- Pinned external sources ---------------------------------------------------
 external/
 
-# --- Stage outputs: keep only the small pilot_v1 result tables -----------------
-outputs/*
-!outputs/pilot_v1/
-outputs/pilot_v1/*
-!outputs/pilot_v1/*/
-outputs/pilot_v1/*/*
-!outputs/pilot_v1/outcomes/*
-!outputs/pilot_v1/registry/*
-!outputs/pilot_v1/gelato/*
-!outputs/pilot_v1/eligibility/*
-!outputs/pilot_v1/ldl_tune/*.csv
-!outputs/pilot_v1/ldl_tune/*.json
-!outputs/pilot_v1/eval/*.csv
-!outputs/pilot_v1/eval/*.json
-outputs/pilot_v1/eval/item_predictions.csv
-outputs/pilot_v1/*/stage_manifest.json
-outputs/*/cache/
-outputs/*/checkpoints/
+# --- Active Track 1 local fits and Stan caches --------------------------------
+analyses/grambank/fits/
+
+# --- Local outputs ------------------------------------------------------------
+outputs/
 *.pt
 
 # --- Python -----------------------------------------------------------------
@@ -61,8 +42,10 @@ Rplots.pdf
 .agents/
 prompts_for_agents/
 .prompts/
-# --- Claude Code project settings and agents (local only) ----------------------
 .claude/
 
-# --- Local notes (machine-specific paths) -------------------------------------
+# --- Local notes & materials (machine-specific / non-tracked) -----------------
 ARCHIVE_NOTE.md
+presentations/
+guides/
+papers/

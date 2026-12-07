@@ -1,4 +1,4 @@
-"""Shared pytest setup (main-agent owned): make ``morph_ldl`` importable."""
+"""Shared pytest setup: add repository root to sys.path so `analyses` is importable."""
 
 import sys
 from pathlib import Path

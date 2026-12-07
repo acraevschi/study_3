@@ -1,1 +1,0 @@
-# no PoliMorf in fixture
