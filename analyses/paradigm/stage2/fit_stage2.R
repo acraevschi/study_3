@@ -212,11 +212,7 @@ summarise_slope_equivalence <- function(b_draws, pfx = "b", b_rhat_val = NA_real
 prepare_bouckaert_for_sample <- function(glottocodes) {
   tr <- tryCatch(load_bouckaert_tree(apply_split_map = FALSE), error = function(e) NULL)
   if (is.null(tr)) return(NULL)
-  extra_map <- c(
-    BOUCKAERT_SPLIT_MAP,
-    ladi1250 = "ladi1251",
-    cent2322 = "sout3253"
-  )
+  extra_map <- BOUCKAERT_SPLIT_MAP
   for (old_c in names(extra_map)) {
     new_c <- unname(extra_map[old_c])
     if ((new_c %in% glottocodes) && !(old_c %in% glottocodes)) {

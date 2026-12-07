@@ -55,10 +55,8 @@ DEFAULT_NEURAL_RESULTS_DIR = ROOT / "analyses/paradigm/results/neural"
 DEFAULT_OUT_DIR = ROOT / "analyses/paradigm/results/stage2/prepared"
 COMMON_DATA_DIR = ROOT / "analyses/common/data"
 TRACKED_LINKS_CSV = COMMON_DATA_DIR / "analysis_links.csv"
-LEGACY_LINKS_CSV = ROOT / "outputs/pcfp_v2_links_2026_10_20/typology/analysis_links.csv"
-DEFAULT_LINKS_CSV = TRACKED_LINKS_CSV if TRACKED_LINKS_CSV.is_file() else LEGACY_LINKS_CSV
+DEFAULT_LINKS_CSV = TRACKED_LINKS_CSV
 GRAMBANK_DATA_DIR = ROOT / "analyses/grambank/data"
-GRAMBANK_SEM_RESULTS_DIR = ROOT / "analyses/grambank/latent_sem/results"
 
 TRACK1_DOMAIN_GATES: tuple[tuple[str, int, int], ...] = (
     ("v_breadth", 6, 9),
@@ -100,10 +98,6 @@ _POP_FLT_RAW_COLS: tuple[str, ...] = (
 def _resolve_links_csv(links_csv: Path) -> Path:
     if links_csv.is_file():
         return links_csv
-    if links_csv == TRACKED_LINKS_CSV and LEGACY_LINKS_CSV.is_file():
-        return LEGACY_LINKS_CSV
-    if links_csv == LEGACY_LINKS_CSV and TRACKED_LINKS_CSV.is_file():
-        return TRACKED_LINKS_CSV
     raise FileNotFoundError(f"GeLaTo links CSV not found: {links_csv}")
 
 
@@ -156,9 +150,10 @@ def load_glottolog_metadata(root_dir: Path = ROOT) -> dict[str, dict[str, object
 
 def load_track1_overlap(
     gb_data_dir: Path = GRAMBANK_DATA_DIR,
-    gb_sem_dir: Path = GRAMBANK_SEM_RESULTS_DIR,
+    gb_sem_dir: Optional[Path] = None,
 ) -> dict[str, dict[str, object]]:
     """Load Track 1 5-domain proportions (`>= 60%` gates) plus graceful legacy fallbacks."""
+    del gb_sem_dir  # retained for backward-compatible caller signatures; legacy N=202 SEM archived
     ld_path = gb_data_dir / "language_data.csv"
     if not ld_path.exists():
         return {}
@@ -173,7 +168,6 @@ def load_track1_overlap(
     # Legacy item-level fallback (only used if legacy columns/artifacts exist)
     obs_path = gb_data_dir / "item_observations.csv"
     meta_path = gb_data_dir / "items_metadata.csv"
-    ipar_path = gb_sem_dir / "item_parameters_irreg13_mb2pl.csv"
 
     irreg_domains: dict[str, str] = {}
     if meta_path.exists():
@@ -189,16 +183,6 @@ def load_track1_overlap(
                 iid = r["item_id"]
                 if iid in irreg_domains:
                     obs_by_gc[r["glottocode"]][iid] = int(r["value"])
-
-    irt_params: dict[str, tuple[float, float]] = {}
-    if ipar_path.exists():
-        with open(ipar_path, encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                if r.get("measure") == "ent":
-                    irt_params[r["item_id"]] = (float(r["alpha_mean"]), float(r["lambda_mean"]))
-
-    theta_grid = np.linspace(-4.0, 4.0, 161)
-    log_prior = -0.5 * (theta_grid ** 2) - 0.5 * math.log(2.0 * math.pi)
 
     out: dict[str, dict[str, object]] = {}
     for gc, r in ld_rows.items():
@@ -238,17 +222,6 @@ def load_track1_overlap(
         n_prop = (sum(n_vals) / len(n_vals)) if len(n_vals) >= 2 else float("nan")
 
         theta_eap = float("nan")
-        if ir_cod is not None and ir_cod >= 8 and irt_params and g_obs:
-            ll = log_prior.copy()
-            for iid, y_val in g_obs.items():
-                if iid in irt_params:
-                    alpha_i, lam_i = irt_params[iid]
-                    eta = alpha_i + lam_i * theta_grid
-                    sign_eta = eta if y_val == 1 else -eta
-                    ll += -np.logaddexp(0.0, -sign_eta)
-            ll -= np.max(ll)
-            w = np.exp(ll)
-            theta_eap = float(np.sum(w * theta_grid) / np.sum(w))
 
         in_main_flag = r.get("in_main") == "1"
         if has_5dom:

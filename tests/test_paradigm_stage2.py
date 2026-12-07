@@ -47,15 +47,16 @@ def test_source_provenance_classification() -> None:
 
 def test_link_resolution_nonproxy_precedence_and_standin_filtering() -> None:
     """Verify 1-to-1 population -> glottocode resolution on duplicate proxy populations."""
-    # Case A: Both `neap1235` (own language of Italian_Calabria) and `ital1282` (proxy) in target set
+    # Case A: Both `neap1235` (own language of Italian_Calabria) and `ital1282` (proxy) in target set,
+    # plus remapped `Syrian -> nort3139` (Levantine Arabic)
     links_both, in_set_both = resolve_links_for_glottocodes(
-        DEFAULT_LINKS_CSV, {"ital1282", "neap1235", "turo1239", "mlah1239"}
+        DEFAULT_LINKS_CSV, {"ital1282", "neap1235", "nort3139"}
     )
     pop_map_both = {r["population"]: r["glottocode"] for r in links_both}
     assert len(pop_map_both) == len(links_both)
     assert pop_map_both["Bergamo"] == "ital1282"
     assert pop_map_both["Italian_Calabria"] == "neap1235"
-    assert pop_map_both["Syrian"] == "turo1239"
+    assert pop_map_both["Syrian"] == "nort3139"
     for s in SETS:
         assert in_set_both[s] <= in_set_both["main"]
 
