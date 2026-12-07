@@ -32,13 +32,19 @@ import math
 import os
 from pathlib import Path
 import re
+import sys
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 import unicodedata
 
 import numpy as np
 import pandas as pd
 
-from analyses.paradigm.frequencies.fetch_frequencies import (
+if __package__ in (None, ""):
+    _repo_root = str(Path(__file__).resolve().parents[3])
+    if _repo_root not in sys.path:
+        sys.path.insert(0, _repo_root)
+
+from data_fetching.fetch_frequencies import (
     FREQ_SOURCES_DIR,
     ISO_TO_WORDFREQ,
     PROVENANCE_CSV,

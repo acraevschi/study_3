@@ -43,7 +43,7 @@ import pandas as pd
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    from analyses.paradigm.ingestion.fetch_sources import (
+    from data_fetching.fetch_sources import (
         EXTERNAL_ROOT,
         PARALEX_SPECS,
         PROJECT_ROOT,
@@ -57,7 +57,7 @@ if __package__ in (None, ""):
     from analyses.paradigm.ingestion.harmony_malouf import HARMONY_FAMILIES, apply_malouf_abstraction
     from analyses.paradigm.ingestion.splits import export_unit_splits
 else:
-    from .fetch_sources import (
+    from data_fetching.fetch_sources import (
         EXTERNAL_ROOT,
         PARALEX_SPECS,
         PROJECT_ROOT,

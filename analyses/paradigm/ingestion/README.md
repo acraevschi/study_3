@@ -8,7 +8,7 @@ This package implements the reproducible acquisition, SHA-256 provenance verific
 
 | Script | Responsibility |
 | :--- | :--- |
-| [`fetch_sources.py`](fetch_sources.py) | Programmatically downloads and verifies Priority-1 Paralex Zenodo packages, documented CELEX English Verbs, Priority-2 National Lexicons (`Morph-it! v0.48`, `PoliMorf 0.6.7`, `VESUM v6.8.6`), Priority-3 `github.com/unimorph/*` shallow checkouts (`git rev-parse HEAD`), and SIGMORPHON 2020 Uralic tables (`mdf`, `myv`, `udm`). Writes `analyses/paradigm/data/provenance_manifest.csv`. |
+| [`data_fetching/fetch_sources.py`](../../../data_fetching/fetch_sources.py) | Programmatically downloads and verifies Priority-1 Paralex Zenodo packages, CELEX English Verbs (`external/paradigm_sources/celex/english-v.csv`), Priority-2 National Lexicons (`Morph-it! v0.48`, `PoliMorf 0.6.7`, `VESUM v6.8.6`), Priority-3 `github.com/unimorph/*` shallow checkouts (`git rev-parse HEAD`), and SIGMORPHON 2020 Uralic tables (`mdf`, `myv`, `udm`). Writes `analyses/paradigm/data/provenance_manifest.csv`. |
 | [`build_lexicons.py`](build_lexicons.py) | Executes the Priority 1 → 2 → 3 source cascade across accepted GeLaTo Glottocodes (`analyses/common/data/analysis_links.csv`), normalizes NFC, strips periphrastic multiword cells (`max_multiword_share <= 0.50`), respects `#DEF#`, deduplicates lexicon-wide 100%-syncretic cells, computes per-lemma `shape_id`, assigns `leakage_group_id`, exports `lexicons/`, `cell_maps/`, `splits/`, `lexicons_malouf/`, and `unit_summary.csv`. |
 | [`grouping.py`](grouping.py) | Three-rule Union-Find root-family clustering (`leakage_group_id`) within `(glottocode, pos)` using Pigeonhole-Principle `O(N * L)` cell-form indexing (`100%` exact equivalence to all-pairs checking). |
 | [`splits.py`](splits.py) | Deterministic SHA-256 CV split manifests (`{unit_id}_uniform120.csv` with `R=5 × K=5` folds of 150 distinct root groups `[96 subtrain / 24 dev / 30 test]`, and `{unit_id}_uniform480.csv` for `tier2 >= 600` units with `R=3 × K=5` folds of 600 groups `[384 subtrain / 96 dev / 120 test]`). |
@@ -40,7 +40,7 @@ unit_id,regime,draw_idx,fold_idx,lemma_id,leakage_group_id,role,inner_role
 
 ```bash
 # 1. Fetch & verify all external paradigm sources (<= 4 download workers)
-.venv/bin/python analyses/paradigm/ingestion/fetch_sources.py --workers 4
+.venv/bin/python data_fetching/fetch_sources.py --workers 4
 
 # 2. Build cleaned lexicons, cell maps, Malouf abstractions, and CV splits
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \

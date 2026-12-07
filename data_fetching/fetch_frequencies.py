@@ -29,6 +29,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import time
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
@@ -44,7 +45,9 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 FREQ_SOURCES_DIR = REPO_ROOT / "external" / "freq_sources"
 PROVENANCE_CSV = REPO_ROOT / "analyses" / "paradigm" / "data" / "freq_provenance.csv"
 
@@ -56,6 +59,12 @@ UD_CODES_YAML_URL = (
 UD_AT_GLANCE_URL = (
     "https://raw.githubusercontent.com/UniversalDependencies/docs/pages-source/_includes/at_glance.html"
 )
+# All Leipzig Corpora Collection (.tar.gz) archives are downloaded directly from the official
+# Universität Leipzig server (https://downloads.wortschatz-leipzig.de/corpora/*.tar.gz), NOT
+# from HuggingFace. The community-maintained `imvladikon/leipzig_corpora_collection`
+# `links.parquet` is used strictly as a filename discovery index because the official download
+# portal (wortschatz.uni-leipzig.de/en/download/) is Anubis-gated and
+# downloads.wortschatz-leipzig.de/corpora/ disables directory listing (HTTP 403).
 LCC_CATALOG_PARQUET_URL = (
     "https://huggingface.co/datasets/imvladikon/leipzig_corpora_collection/resolve/main/data/links.parquet"
 )
@@ -115,7 +124,6 @@ ISO_CORPUS_ALIASES: Dict[str, List[str]] = {
     "mhr": ["mhr", "chm"],
     "mrj": ["mrj"],
     "krl": ["krl"],
-    "olo": ["olo", "krl"],
     "swh": ["swh", "swa"],
     "swa": ["swa", "swh"],
     "gug": ["gug", "grn"],
@@ -141,7 +149,6 @@ ISO_CORPUS_ALIASES: Dict[str, List[str]] = {
     "ike": ["ike", "iku"],
     "iku": ["iku", "ike"],
     "fre": ["fra"],
-    "gal": ["glg"],
 }
 
 # Exact 1-to-1 map from canonical ISO-639-3 to wordfreq v3.1.1 BCP-47 code (zero fuzzy fallback).
@@ -187,6 +194,7 @@ ISO_TO_WORDFREQ: Dict[str, str] = {
     "rus": "ru",
     "hbs": "sh",
     "hrv": "sh",
+    "srp": "sh",
     "bos": "sh",
     "slk": "sk",
     "slv": "sl",
@@ -345,11 +353,13 @@ def discover_target_isos(
     unit_summary_path: Optional[Path] = None,
 ) -> List[str]:
     """Discover all GeLaTo-linked living ISO-639-3 codes plus any unit_summary.csv ISOs."""
-    from morph_ldl.data.vendor.mgn_language_map import EXTINCT_BLACKLIST, MGN_LIVING_LANGS_64, canonical_iso
+    from data_fetching.mgn_language_map import (
+        EXTINCT_BLACKLIST,
+        MGN_LIVING_LANGS_64,
+        canonical_iso,
+    )
 
     links_path = repo_root / "analyses" / "common" / "data" / "analysis_links.csv"
-    if not links_path.is_file():
-        links_path = repo_root / "outputs" / "pcfp_v2_links_2026_10_20" / "typology" / "analysis_links.csv"
     glot_path = repo_root / "external" / "glottolog-cldf" / "cldf" / "languages.csv"
 
     links_df = pd.read_csv(links_path)

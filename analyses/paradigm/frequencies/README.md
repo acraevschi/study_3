@@ -23,11 +23,14 @@ All frequency assets are programmatically fetched, verified via SHA-256 checksum
 
 ## Scripts & Reproducible Execution
 
+- [`data_fetching/fetch_frequencies.py`](../../../data_fetching/fetch_frequencies.py) (with language-mapping constants in [`data_fetching/mgn_language_map.py`](../../../data_fetching/mgn_language_map.py)): fetches and SHA-256-verifies UD v2.15, Leipzig Corpora wordlists, and `wordfreq` packs.
+- [`match_paradigms.py`](match_paradigms.py): matches surface forms onto orthographic paradigms, runs UD + 5-step EM homograph disambiguation, and builds `splits_freq/{unit_id}_topfreq120.csv`.
+
 Always run via `.venv/bin/python` (strictly capped at $\le 2$ threads):
 
 ```bash
 # 1. Fetch and SHA-256 verify UD v2.15, Leipzig Corpora wordlists, and wordfreq packs
-.venv/bin/python -m analyses.paradigm.frequencies.fetch_frequencies --workers 2
+.venv/bin/python data_fetching/fetch_frequencies.py --workers 2
 
 # 2. Match surface forms onto orthographic paradigms, run UD + 5-step EM homograph disambiguation,
 #    and build splits_freq/{unit_id}_topfreq120.csv manifests

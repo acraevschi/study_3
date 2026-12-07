@@ -3,7 +3,7 @@
 
 Downloads and verifies morphological paradigm datasets across three priority tiers:
   - Priority 1: Paralex v1 Zenodo releases (LeFFI, Vlexique, VeLeSpa, VeLeCa, VeLeRo,
-    Eesthetic, ParaFin, FinCog, Zalilex, Parahungarian, NasLex) + documented CELEX English V.
+    Eesthetic, ParaFin, FinCog, ParaKar, Zalilex, Parahungarian, NašLex) + documented CELEX English V.
   - Priority 2: Curated open national morphological lexicons (Morph-it! v0.48, PoliMorf 0.6.7,
     VESUM v6.8.6).
   - Priority 3: Official raw orthographic UniMorph repositories (github.com/unimorph/{code}.git)
@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXTERNAL_ROOT = PROJECT_ROOT / "external" / "paradigm_sources"
 DATA_OUT_DIR = PROJECT_ROOT / "analyses" / "paradigm" / "data"
 MANIFEST_PATH = DATA_OUT_DIR / "provenance_manifest.csv"
@@ -132,7 +132,7 @@ PARALEX_SPECS: Tuple[ZenodoParalexSpec, ...] = (
         doi="10.5281/zenodo.14203025",
         version="1.0",
         license="CC-BY-4.0",
-        citation="Herce, Borja (2024). VeLeCa: a Verbal Lexicon of Catalan. Zenodo. https://doi.org/10.5281/zenodo.14203025",
+        citation="Herce, Borja & Pricop, Bogdan (2024). VeLeCa: a Verbal Lexicon of Catalan. Zenodo. https://doi.org/10.5281/zenodo.14203025",
         notes="Paralex v1 Central Catalan verbs (orth + phon + sounds.csv).",
     ),
     ZenodoParalexSpec(
@@ -144,7 +144,7 @@ PARALEX_SPECS: Tuple[ZenodoParalexSpec, ...] = (
         doi="10.5281/zenodo.21242751",
         version="1.0",
         license="CC-BY-4.0",
-        citation="Herce, Borja & Pricop, Bogdan (2025). VeLeRo: a Verbal Lexicon of Romanian. Zenodo. https://doi.org/10.5281/zenodo.21242751",
+        citation="Herce, Borja & Pricop, Bogdan (2026). VeLeRo: a Verbal Lexicon of Romanian. Zenodo. https://doi.org/10.5281/zenodo.21242751",
         notes="Paralex v1 Romanian verbs (phon + sounds.csv; paired with UniMorph ron orth).",
     ),
     ZenodoParalexSpec(
@@ -168,19 +168,19 @@ PARALEX_SPECS: Tuple[ZenodoParalexSpec, ...] = (
         doi="10.5281/zenodo.19219779",
         version="2.0.2",
         license="GPL-3.0-or-later",
-        citation="Bouton, Jules (2024/2025). ParaFin: Finnish Paradigms in Phonemic Notation (2.0.2). Zenodo. https://doi.org/10.5281/zenodo.19219779",
+        citation="Bouton, Jules (2026). ParaFin: Finnish Paradigms in Phonemic Notation (2.0.2). Zenodo. https://doi.org/10.5281/zenodo.19219779",
         notes="Paralex Finnish nominal and verbal paradigms.",
     ),
     ZenodoParalexSpec(
         source_id="paralex_fincog",
         record_id=18624373,
         dataset_name="FinCog: Finnic Cognates in Paralex datasets",
-        glottocodes="finn1318;esto1258",
+        glottocodes="finn1318;esto1258;livv1243",
         iso_codes="fin;ekk;olo",
         doi="10.5281/zenodo.18624373",
         version="1.0.0-alpha4",
         license="GPL-3.0-or-later",
-        citation="Bouton, Jules (2025). FinCog: Finnic Cognates in Paralex datasets (1.0.0-alpha4). Zenodo. https://doi.org/10.5281/zenodo.18624373",
+        citation="Bouton, Jules (2026). FinCog: Finnic Cognates in Paralex datasets (1.0.0-alpha4). Zenodo. https://doi.org/10.5281/zenodo.18624373",
         notes="Supplementary Finnic cognate Paralex dataset.",
     ),
     ZenodoParalexSpec(
@@ -192,7 +192,7 @@ PARALEX_SPECS: Tuple[ZenodoParalexSpec, ...] = (
         doi="10.5281/zenodo.19219021",
         version="1.0.4",
         license="CC-BY-SA-4.0",
-        citation="Bouton, Jules (2024/2025). ParaKar: Livvi Karelian Paradigms in Phonemic Notation (1.0.4). Zenodo. https://doi.org/10.5281/zenodo.19219021",
+        citation="Bouton, Jules (2026). ParaKar: Livvi Karelian Paradigms in Phonemic Notation (1.0.4). Zenodo. https://doi.org/10.5281/zenodo.19219021",
         notes="Downloaded & verified per spec; note GeLaTo Karelian links to kare1335 (krl, Karelian Proper) rather than livv1243 (olo).",
     ),
     ZenodoParalexSpec(
@@ -216,28 +216,28 @@ PARALEX_SPECS: Tuple[ZenodoParalexSpec, ...] = (
         doi="10.5281/zenodo.14218751",
         version="1.0",
         license="CC-BY-4.0",
-        citation="Parahungarian contributors (2024). Parahungarian: a dataset of Hungarian nouns. Zenodo. https://doi.org/10.5281/zenodo.14218751",
+        citation="Guzmán Naranjo, Matías (2024). Parahungarian: a dataset of Hungarian nouns. Zenodo. https://doi.org/10.5281/zenodo.14218751",
         notes="Paralex v1 Hungarian nouns (phon + sounds.csv; paired with UniMorph hun orth).",
     ),
     ZenodoParalexSpec(
         source_id="paralex_naslex",
         record_id=20039927,
-        dataset_name="NasLex: Bosnian, Croatian, Montenegrin, Serbian Inflectional Lexicon",
+        dataset_name="NašLex: Bosnian, Croatian, Montenegrin, Serbian Inflectional Lexicon",
         glottocodes="sout1528",
         iso_codes="hbs",
         doi="10.5281/zenodo.20039927",
         version="0.1",
         license="CC-BY-SA-4.0",
-        citation="Sims, Andrea D. & Copot, Maria (2025). NasLex: A Bosnian, Croatian, Montenegrin, Serbian inflectional lexicon. Zenodo. https://doi.org/10.5281/zenodo.20039927",
+        citation="Sims, Andrea D. & Copot, Maria (2026). NašLex: A Bosnian, Croatian, Montenegrin, Serbian inflectional lexicon. Zenodo. https://doi.org/10.5281/zenodo.20039927",
         notes="Paralex v1 BCMS nominal paradigms (orth + phon + sounds.csv).",
     ),
 )
 
 # Canonical mapping from GeLaTo-linked Glottocodes (in analysis_links.csv) to official
 # github.com/unimorph/{um_code} repositories.
-# Verified against outputs/pcfp_v2_links_2026_10_20/typology/analysis_links.csv,
-# external/glottolog-cldf/cldf/languages.csv, morph_ldl/data/identifiers.py, and
-# morph_ldl/data/vendor/mgn_language_map.py.
+# Verified against analyses/common/data/analysis_links.csv,
+# external/glottolog-cldf/cldf/languages.csv, and
+# data_fetching/mgn_language_map.py.
 UNIMORPH_SPECS: Tuple[Tuple[str, str, str], ...] = (
     # (um_repo_code, glottocode, canonical_iso639_3)
     ("ady", "adyg1241", "ady"),
@@ -463,17 +463,11 @@ def _extract_zip_member_from_url(
 
 
 def resolve_analysis_links_csv(project_root: Path = PROJECT_ROOT) -> Path:
-    """Resolve tracked `analyses/common/data/analysis_links.csv` (with legacy outputs/ fallback)."""
-    candidates = (
-        project_root / "analyses" / "common" / "data" / "analysis_links.csv",
-        project_root / "outputs" / "pcfp_v2_links_2026_10_20" / "typology" / "analysis_links.csv",
-    )
-    for cand in candidates:
-        if cand.is_file():
-            return cand
-    raise FileNotFoundError(
-        f"Expected GeLaTo language-link table at {candidates[0]} (or {candidates[1]})"
-    )
+    """Resolve tracked `analyses/common/data/analysis_links.csv`."""
+    cand = project_root / "analyses" / "common" / "data" / "analysis_links.csv"
+    if cand.is_file():
+        return cand
+    raise FileNotFoundError(f"Expected GeLaTo language-link table at {cand}")
 
 
 def _manifest_target_for_source(
@@ -502,7 +496,6 @@ def resolve_celex_english_path(
     """Resolve local or downloaded CELEX English verbal phonemic lexicon (`english-v.csv`)."""
     ext_root = external_root or (project_root / "external" / "paradigm_sources")
     candidates = [
-        project_root / "mgn_data" / "data-custom" / "english-v.csv",
         ext_root / "celex" / "english-v.csv",
     ]
     m_cand = _manifest_target_for_source("celex_eng_v", project_root=project_root, manifest_path=manifest_path)
@@ -512,7 +505,7 @@ def resolve_celex_english_path(
         if cand.is_file():
             return cand
     raise FileNotFoundError(
-        f"Could not find CELEX english-v.csv at {candidates[0]} or {candidates[1]}; run fetch_sources.py first."
+        f"Could not find CELEX english-v.csv at {candidates[0]}; run fetch_sources.py first."
     )
 
 
@@ -670,53 +663,43 @@ def fetch_celex_english(
     project_root: Path = PROJECT_ROOT,
     external_root: Path = EXTERNAL_ROOT,
 ) -> dict:
-    local_celex = project_root / "mgn_data" / "data-custom" / "english-v.csv"
-    if not force and local_celex.is_file():
-        got_sha = sha256_file(local_celex)
-        if got_sha != CELEX_ENG_V_SHA256:
-            raise RuntimeError(
-                f"celex_eng_v ({local_celex}): SHA-256 mismatch got {got_sha}, expected {CELEX_ENG_V_SHA256}"
-            )
-        celex_path = local_celex
-        status = "reused_local"
-    else:
-        celex_dir = external_root / "celex"
-        celex_path = celex_dir / "english-v.csv"
-        celex_dir.mkdir(parents=True, exist_ok=True)
-        need_dl = force or not celex_path.is_file() or sha256_file(celex_path) != CELEX_ENG_V_SHA256
-        if need_dl:
-            api_url = f"https://zenodo.org/api/records/{CELEX_ZENODO_RECORD_ID}"
-            meta_cache = celex_dir / "zenodo_record.json"
-            if force or not meta_cache.is_file():
-                rec = fetch_json(api_url)
-                with open(meta_cache, "w", encoding="utf-8") as f:
-                    json.dump(rec, f, indent=2, ensure_ascii=False)
-            else:
-                with open(meta_cache, encoding="utf-8") as f:
-                    rec = json.load(f)
-            files = rec.get("files", [])
-            zip_obj = next((fo for fo in files if str(fo.get("key", "")).endswith(".zip")), None)
-            if zip_obj is None:
-                raise RuntimeError(f"celex_eng_v: Zenodo record {CELEX_ZENODO_RECORD_ID} contains no .zip archive")
-            f_url = (
-                zip_obj.get("links", {}).get("self")
-                or zip_obj.get("links", {}).get("content")
-                or f"https://zenodo.org/api/records/{CELEX_ZENODO_RECORD_ID}/files/{zip_obj['key']}/content"
-            )
-            f_size = int(zip_obj["size"])
-            _extract_zip_member_from_url(
-                f_url,
-                total_size=f_size,
-                member_suffix="data-custom/english-v.csv",
-                dest=celex_path,
-                timeout=180,
-            )
-        got_sha = sha256_file(celex_path)
-        if got_sha != CELEX_ENG_V_SHA256:
-            raise RuntimeError(
-                f"celex_eng_v ({celex_path}): SHA-256 mismatch got {got_sha}, expected {CELEX_ENG_V_SHA256}"
-            )
-        status = "downloaded"
+    celex_dir = external_root / "celex"
+    celex_path = celex_dir / "english-v.csv"
+    celex_dir.mkdir(parents=True, exist_ok=True)
+    need_dl = force or not celex_path.is_file() or sha256_file(celex_path) != CELEX_ENG_V_SHA256
+    if need_dl:
+        api_url = f"https://zenodo.org/api/records/{CELEX_ZENODO_RECORD_ID}"
+        meta_cache = celex_dir / "zenodo_record.json"
+        if force or not meta_cache.is_file():
+            rec = fetch_json(api_url)
+            with open(meta_cache, "w", encoding="utf-8") as f:
+                json.dump(rec, f, indent=2, ensure_ascii=False)
+        else:
+            with open(meta_cache, encoding="utf-8") as f:
+                rec = json.load(f)
+        files = rec.get("files", [])
+        zip_obj = next((fo for fo in files if str(fo.get("key", "")).endswith(".zip")), None)
+        if zip_obj is None:
+            raise RuntimeError(f"celex_eng_v: Zenodo record {CELEX_ZENODO_RECORD_ID} contains no .zip archive")
+        f_url = (
+            zip_obj.get("links", {}).get("self")
+            or zip_obj.get("links", {}).get("content")
+            or f"https://zenodo.org/api/records/{CELEX_ZENODO_RECORD_ID}/files/{zip_obj['key']}/content"
+        )
+        f_size = int(zip_obj["size"])
+        _extract_zip_member_from_url(
+            f_url,
+            total_size=f_size,
+            member_suffix="data-custom/english-v.csv",
+            dest=celex_path,
+            timeout=180,
+        )
+    got_sha = sha256_file(celex_path)
+    if got_sha != CELEX_ENG_V_SHA256:
+        raise RuntimeError(
+            f"celex_eng_v ({celex_path}): SHA-256 mismatch got {got_sha}, expected {CELEX_ENG_V_SHA256}"
+        )
+    status = "downloaded"
 
     return {
         "source_id": "celex_eng_v",
@@ -790,7 +773,7 @@ def fetch_morphit(
         "url": MORPHIT_ARCHIVE_URL,
         "version_or_commit": "0.48",
         "doi": "",
-        "license": "CC-BY-SA-2.5-IT / LGPL-2.1 (Morph-it! v0.48)",
+        "license": "CC-BY-SA-2.0 / LGPL (Morph-it! v0.48)",
         "citation": "Zanchetta, Eros & Baroni, Marco (2005). Morph-it! A free corpus-based morphological resource for the Italian language. Proceedings of Corpus Linguistics 2005, University of Birmingham.",
         "local_path": rel_path(morphit_txt.parent, project_root),
         "sha256_target": rel_path(morphit_txt, project_root),
@@ -827,7 +810,7 @@ def fetch_national_lexicons(
         "version_or_commit": "0.6.7",
         "doi": "",
         "license": "BSD-2-Clause",
-        "citation": "Wolinski, Marcin, Milkowski, Marcin, & Ogrodniczuk, Maciej (2012). PoliMorf: a (not so) new open morphological dictionary for Polish. Proceedings of LREC 2012, pp. 860-864.",
+        "citation": "Woliński, Marcin, Miłkowski, Marcin, Ogrodniczuk, Maciej, & Przepiórkowski, Adam (2012). PoliMorf: a (not so) new open morphological dictionary for Polish. Proceedings of LREC 2012, pp. 860-864.",
         "local_path": rel_path(polimorf_dir, project_root),
         "sha256_target": rel_path(polimorf_gz, project_root),
         "sha256": sha256_file(polimorf_gz),
@@ -850,8 +833,8 @@ def fetch_national_lexicons(
         "url": vesum_url,
         "version_or_commit": "v6.8.6",
         "doi": "",
-        "license": "GPL-3.0 / LGPL-2.1 (brown-uk/dict_uk)",
-        "citation": "Rysin, Andriy & Starko, Vasyl (2024). VESUM: Large Electronic Morphological Dictionary of Ukrainian (v6.8.6). https://github.com/brown-uk/dict_uk",
+        "license": "CC-BY-NC-SA-4.0 (dictionary data) / GPL-3.0-or-later (software)",
+        "citation": "Rysin, Andriy & Starko, Vasyl (2026). VESUM: Large Electronic Morphological Dictionary of Ukrainian (v6.8.6). https://github.com/brown-uk/dict_uk",
         "local_path": rel_path(vesum_dir, project_root),
         "sha256_target": rel_path(vesum_bz2, project_root),
         "sha256": sha256_file(vesum_bz2),

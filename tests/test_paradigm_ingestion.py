@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import analyses.paradigm.ingestion.fetch_sources as fetch_sources_mod
+import data_fetching.fetch_sources as fetch_sources_mod
 from analyses.paradigm.ingestion.build_lexicons import (
     _repair_romanian_noun_triples,
     is_polluted_entry,
@@ -22,7 +22,7 @@ from analyses.paradigm.ingestion.build_lexicons import (
     read_celex_english_v,
     read_morphit_records,
 )
-from analyses.paradigm.ingestion.fetch_sources import (
+from data_fetching.fetch_sources import (
     fetch_celex_english,
     fetch_morphit,
     find_unimorph_data_files,

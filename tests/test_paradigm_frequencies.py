@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from analyses.paradigm.frequencies.fetch_frequencies import (
+from data_fetching.fetch_frequencies import (
     corpus_aliases_for_iso,
     parse_conllu_stream,
     parse_lcc_words_bytes,
