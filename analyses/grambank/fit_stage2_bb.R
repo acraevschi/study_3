@@ -9,14 +9,14 @@
 #
 # Environment variables:
 #   BB_DRY=1:              Validate Stage-1 & Stage-2 Stan code and data blocks; zero MCMC sampling
-#   BB_SMOKE=1:            Fast 400-iter 2-chain smoke fit into baseline/fits/bb_smoke/ & results_smoke/
+#   BB_SMOKE=1:            Fast 400-iter 2-chain smoke fit into fits/bb_smoke/ & results_smoke/
 #   BB_CORES=4:            Dynamic CPU core budget across chains/workers (or --cores=N; default 4)
 #   BB_THREADS=1:          Within-chain Stan threads (or --threads=N; default 1)
 #   BB_OUTCOMES=...:       Comma-separated outcomes (default: v_breadth,n_breadth,v_irreg,n_irreg,np_agr)
 #   BB_BERKSON_OUTCOMES=.: Comma-separated outcomes for Berkson 20-draw check (default: v_breadth)
 #   BB_N_IMP=20:           Number of Stage-1 posterior draws for Berkson check (2 dry, 4 smoke, 20 full)
 #   BB_OUT_DIR=...:        Output directory for CSV results (default: analyses/grambank/results)
-#   BB_FITS_DIR=...:       Output directory for cached RDS fits (default: analyses/grambank/baseline/fits/bb)
+#   BB_FITS_DIR=...:       Output directory for cached RDS fits (default: analyses/grambank/fits/bb)
 #   BB_TAG=...:            Optional suffix appended to result filenames
 
 Sys.setenv(
@@ -86,10 +86,10 @@ N_IMP <- max(2L, as.integer(Sys.getenv("BB_N_IMP", as.character(N_IMP_DEFAULT)))
 
 data_dir <- Sys.getenv("BB_DATA_DIR", "analyses/grambank/data")
 base_out_dir <- Sys.getenv("BB_OUT_DIR", "analyses/grambank/results")
-base_fits_dir <- Sys.getenv("BB_FITS_DIR", "analyses/grambank/baseline/fits/bb")
+base_fits_dir <- Sys.getenv("BB_FITS_DIR", "analyses/grambank/fits/bb")
 fits_dir <- if (dry) tempdir() else if (smoke) paste0(base_fits_dir, "_smoke") else base_fits_dir
 res_dir <- if (dry) tempdir() else if (smoke) paste0(base_out_dir, "_smoke") else base_out_dir
-stan_cache_dir <- file.path("analyses/grambank/baseline/fits", "stan_cache_bb")
+stan_cache_dir <- file.path("analyses/grambank/fits", "stan_cache_bb")
 tag_raw <- Sys.getenv("BB_TAG", "")
 tag <- if (nzchar(tag_raw)) paste0("_", tag_raw) else ""
 
@@ -181,11 +181,7 @@ summarise_slope_metrics <- function(b_draws, pfx = "b", b_rhat = NA_real_, b_ess
 prepare_bouckaert_for_sample <- function(glottocodes) {
   tr <- tryCatch(load_bouckaert_tree(apply_split_map = FALSE), error = function(e) NULL)
   if (is.null(tr)) return(NULL)
-  extra_map <- c(
-    BOUCKAERT_SPLIT_MAP,
-    ladi1250 = "ladi1251",
-    cent2322 = "sout3253"
-  )
+  extra_map <- BOUCKAERT_SPLIT_MAP
   for (old_c in names(extra_map)) {
     new_c <- unname(extra_map[old_c])
     if ((new_c %in% glottocodes) && !(old_c %in% glottocodes)) {

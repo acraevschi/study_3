@@ -1,248 +1,248 @@
 {
-  "n_languages_total": 225,
+  "n_languages_total": 222,
   "n_items_total": 29,
   "n_nonmorph_features_total": 151,
-  "n_total_observations": 5411,
+  "n_total_observations": 5333,
   "domains": {
     "v_breadth": {
       "k_items": 9,
       "min_coded": 6,
-      "n_lang_all": 213,
-      "n_lang_f3_n3": 176,
-      "n_lang_f3_n5": 167
+      "n_lang_all": 210,
+      "n_lang_f3_n3": 174,
+      "n_lang_f3_n5": 165
     },
     "n_breadth": {
       "k_items": 5,
       "min_coded": 3,
-      "n_lang_all": 217,
-      "n_lang_f3_n3": 177,
-      "n_lang_f3_n5": 167
+      "n_lang_all": 214,
+      "n_lang_f3_n3": 175,
+      "n_lang_f3_n5": 165
     },
     "v_irreg": {
       "k_items": 5,
       "min_coded": 3,
-      "n_lang_all": 172,
-      "n_lang_f3_n3": 140,
-      "n_lang_f3_n5": 133
+      "n_lang_all": 169,
+      "n_lang_f3_n3": 138,
+      "n_lang_f3_n5": 131
     },
     "n_irreg": {
       "k_items": 3,
       "min_coded": 2,
-      "n_lang_all": 131,
-      "n_lang_f3_n3": 113,
-      "n_lang_f3_n5": 108
+      "n_lang_all": 128,
+      "n_lang_f3_n3": 111,
+      "n_lang_f3_n5": 106
     },
     "np_agr": {
       "k_items": 7,
       "min_coded": 5,
-      "n_lang_all": 198,
-      "n_lang_f3_n3": 167,
-      "n_lang_f3_n5": 160
+      "n_lang_all": 195,
+      "n_lang_f3_n3": 165,
+      "n_lang_f3_n5": 158
     }
   },
   "item_stats": {
     "present_tense": {
       "item_group": "v_breadth",
-      "n_coded": 210,
-      "n_present": 90,
-      "prop_present": 0.4286,
-      "r_item_rest": 0.5047
+      "n_coded": 207,
+      "n_present": 88,
+      "prop_present": 0.4251,
+      "r_item_rest": 0.4996
     },
     "past_tense": {
       "item_group": "v_breadth",
-      "n_coded": 210,
-      "n_present": 137,
-      "prop_present": 0.6524,
-      "r_item_rest": 0.5977
+      "n_coded": 207,
+      "n_present": 135,
+      "prop_present": 0.6522,
+      "r_item_rest": 0.6007
     },
     "future_tense": {
       "item_group": "v_breadth",
-      "n_coded": 208,
-      "n_present": 104,
-      "prop_present": 0.5,
-      "r_item_rest": 0.5563
+      "n_coded": 205,
+      "n_present": 102,
+      "prop_present": 0.4976,
+      "r_item_rest": 0.5538
     },
     "aspect": {
       "item_group": "v_breadth",
-      "n_coded": 203,
-      "n_present": 135,
-      "prop_present": 0.665,
-      "r_item_rest": 0.4156
+      "n_coded": 200,
+      "n_present": 132,
+      "prop_present": 0.66,
+      "r_item_rest": 0.4117
     },
     "mood": {
       "item_group": "v_breadth",
-      "n_coded": 187,
-      "n_present": 136,
-      "prop_present": 0.7273,
-      "r_item_rest": 0.575
+      "n_coded": 184,
+      "n_present": 133,
+      "prop_present": 0.7228,
+      "r_item_rest": 0.5743
     },
     "subj_indexing": {
       "item_group": "v_breadth",
-      "n_coded": 205,
-      "n_present": 151,
-      "prop_present": 0.7366,
-      "r_item_rest": 0.5043
+      "n_coded": 202,
+      "n_present": 148,
+      "prop_present": 0.7327,
+      "r_item_rest": 0.5026
     },
     "obj_indexing": {
       "item_group": "v_breadth",
-      "n_coded": 206,
-      "n_present": 101,
-      "prop_present": 0.4903,
-      "r_item_rest": 0.112
+      "n_coded": 204,
+      "n_present": 99,
+      "prop_present": 0.4853,
+      "r_item_rest": 0.1082
     },
     "negation": {
       "item_group": "v_breadth",
-      "n_coded": 209,
-      "n_present": 102,
-      "prop_present": 0.488,
-      "r_item_rest": 0.4186
+      "n_coded": 207,
+      "n_present": 101,
+      "prop_present": 0.4879,
+      "r_item_rest": 0.4318
     },
     "polar_q_bound": {
       "item_group": "v_breadth",
-      "n_coded": 174,
+      "n_coded": 173,
       "n_present": 24,
-      "prop_present": 0.1379,
-      "r_item_rest": 0.218
+      "prop_present": 0.1387,
+      "r_item_rest": 0.2183
     },
     "noun_plural": {
       "item_group": "n_breadth",
-      "n_coded": 216,
-      "n_present": 151,
-      "prop_present": 0.6991,
-      "r_item_rest": 0.3925
+      "n_coded": 213,
+      "n_present": 149,
+      "prop_present": 0.6995,
+      "r_item_rest": 0.3918
     },
     "noun_dual": {
       "item_group": "n_breadth",
-      "n_coded": 217,
-      "n_present": 27,
-      "prop_present": 0.1244,
-      "r_item_rest": 0.0283
+      "n_coded": 214,
+      "n_present": 26,
+      "prop_present": 0.1215,
+      "r_item_rest": 0.037
     },
     "noun_case_core": {
       "item_group": "n_breadth",
-      "n_coded": 211,
+      "n_coded": 208,
       "n_present": 94,
-      "prop_present": 0.4455,
-      "r_item_rest": 0.522
+      "prop_present": 0.4519,
+      "r_item_rest": 0.531
     },
     "noun_case_oblique": {
       "item_group": "n_breadth",
-      "n_coded": 214,
-      "n_present": 121,
-      "prop_present": 0.5654,
-      "r_item_rest": 0.5388
+      "n_coded": 211,
+      "n_present": 120,
+      "prop_present": 0.5687,
+      "r_item_rest": 0.544
     },
     "possessed_affix": {
       "item_group": "n_breadth",
-      "n_coded": 170,
-      "n_present": 99,
-      "prop_present": 0.5824,
-      "r_item_rest": 0.1203
+      "n_coded": 168,
+      "n_present": 97,
+      "prop_present": 0.5774,
+      "r_item_rest": 0.1276
     },
     "conj_classes": {
       "item_group": "v_irreg",
-      "n_coded": 165,
-      "n_present": 78,
-      "prop_present": 0.4727,
-      "r_item_rest": 0.377
+      "n_coded": 162,
+      "n_present": 76,
+      "prop_present": 0.4691,
+      "r_item_rest": 0.3865
     },
     "tam_suppletion": {
       "item_group": "v_irreg",
-      "n_coded": 148,
+      "n_coded": 145,
       "n_present": 27,
-      "prop_present": 0.1824,
-      "r_item_rest": 0.6376
+      "prop_present": 0.1862,
+      "r_item_rest": 0.6379
     },
     "pers_stem_alt": {
       "item_group": "v_irreg",
-      "n_coded": 140,
+      "n_coded": 138,
       "n_present": 17,
-      "prop_present": 0.1214,
-      "r_item_rest": 0.4537
+      "prop_present": 0.1232,
+      "r_item_rest": 0.4536
     },
     "part_num_suppl": {
       "item_group": "v_irreg",
-      "n_coded": 164,
+      "n_coded": 161,
       "n_present": 24,
-      "prop_present": 0.1463,
-      "r_item_rest": 0.3834
+      "prop_present": 0.1491,
+      "r_item_rest": 0.3827
     },
     "lex_verb_suppl": {
       "item_group": "v_irreg",
-      "n_coded": 147,
+      "n_coded": 144,
       "n_present": 36,
-      "prop_present": 0.2449,
-      "r_item_rest": 0.4548
+      "prop_present": 0.25,
+      "r_item_rest": 0.4546
     },
     "noun_num_allom": {
       "item_group": "n_irreg",
-      "n_coded": 130,
-      "n_present": 53,
-      "prop_present": 0.4077,
-      "r_item_rest": 0.4041
+      "n_coded": 127,
+      "n_present": 52,
+      "prop_present": 0.4094,
+      "r_item_rest": 0.4081
     },
     "noun_num_suppl": {
       "item_group": "n_irreg",
-      "n_coded": 125,
+      "n_coded": 122,
       "n_present": 17,
-      "prop_present": 0.136,
-      "r_item_rest": 0.3532
+      "prop_present": 0.1393,
+      "r_item_rest": 0.3514
     },
     "opaque_gender": {
       "item_group": "n_irreg",
-      "n_coded": 63,
+      "n_coded": 61,
       "n_present": 25,
-      "prop_present": 0.3968,
-      "r_item_rest": 0.2119
+      "prop_present": 0.4098,
+      "r_item_rest": 0.2066
     },
     "agr_gender_prop": {
       "item_group": "np_agr",
-      "n_coded": 194,
-      "n_present": 54,
-      "prop_present": 0.2784,
-      "r_item_rest": 0.7868
+      "n_coded": 191,
+      "n_present": 52,
+      "prop_present": 0.2723,
+      "r_item_rest": 0.7817
     },
     "agr_gender_dem": {
       "item_group": "np_agr",
-      "n_coded": 197,
-      "n_present": 58,
-      "prop_present": 0.2944,
-      "r_item_rest": 0.7834
+      "n_coded": 194,
+      "n_present": 56,
+      "prop_present": 0.2887,
+      "r_item_rest": 0.7783
     },
     "agr_gender_art": {
       "item_group": "np_agr",
-      "n_coded": 195,
+      "n_coded": 192,
       "n_present": 25,
-      "prop_present": 0.1282,
-      "r_item_rest": 0.466
+      "prop_present": 0.1302,
+      "r_item_rest": 0.4799
     },
     "agr_gender_num": {
       "item_group": "np_agr",
-      "n_coded": 194,
-      "n_present": 50,
-      "prop_present": 0.2577,
-      "r_item_rest": 0.6994
+      "n_coded": 192,
+      "n_present": 49,
+      "prop_present": 0.2552,
+      "r_item_rest": 0.6964
     },
     "agr_num_prop": {
       "item_group": "np_agr",
-      "n_coded": 186,
-      "n_present": 94,
-      "prop_present": 0.5054,
-      "r_item_rest": 0.6017
+      "n_coded": 183,
+      "n_present": 92,
+      "prop_present": 0.5027,
+      "r_item_rest": 0.5944
     },
     "agr_num_dem": {
       "item_group": "np_agr",
-      "n_coded": 189,
-      "n_present": 98,
-      "prop_present": 0.5185,
-      "r_item_rest": 0.5913
+      "n_coded": 186,
+      "n_present": 96,
+      "prop_present": 0.5161,
+      "r_item_rest": 0.584
     },
     "agr_num_art": {
       "item_group": "np_agr",
-      "n_coded": 192,
-      "n_present": 35,
-      "prop_present": 0.1823,
-      "r_item_rest": 0.2712
+      "n_coded": 190,
+      "n_present": 34,
+      "prop_present": 0.1789,
+      "r_item_rest": 0.2659
     }
   }
 }

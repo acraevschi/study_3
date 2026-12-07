@@ -97,8 +97,8 @@ LSCALE_PRIOR_SCALE <- 0.4
 stan_bin_dir <- file.path(here, "fits")
 fits_dir <- if (dry) tempdir() else file.path(here, "fits", if (smoke) "domain_smoke" else "domain")
 res_dir <- if (dry) tempdir() else file.path(here, if (smoke) "results_domain_smoke" else "results_domain")
-s1_fits_dir <- if (dry) tempdir() else file.path("analyses/grambank/baseline/fits", if (smoke) "bb_smoke" else "bb")
-s1_stan_cache <- file.path("analyses/grambank/baseline/fits", "stan_cache_bb")
+s1_fits_dir <- if (dry) tempdir() else file.path("analyses/grambank/fits", if (smoke) "bb_smoke" else "bb")
+s1_stan_cache <- file.path("analyses/grambank/fits", "stan_cache_bb")
 tag_raw <- Sys.getenv("SEM_TAG", "")
 tag <- if (nzchar(tag_raw)) paste0("_", tag_raw) else ""
 
@@ -179,11 +179,7 @@ summarise_slope_metrics <- function(b_draws, pfx = "b", b_rhat = NA_real_, b_ess
 prepare_bouckaert_for_sample <- function(glottocodes) {
   tr <- tryCatch(load_bouckaert_tree(apply_split_map = FALSE), error = function(e) NULL)
   if (is.null(tr)) return(NULL)
-  extra_map <- c(
-    BOUCKAERT_SPLIT_MAP,
-    ladi1250 = "ladi1251",
-    cent2322 = "sout3253"
-  )
+  extra_map <- BOUCKAERT_SPLIT_MAP
   for (old_c in names(extra_map)) {
     new_c <- unname(extra_map[old_c])
     if ((new_c %in% glottocodes) && !(old_c %in% glottocodes)) {

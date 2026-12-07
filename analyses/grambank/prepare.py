@@ -2,17 +2,17 @@
 
 Calls `analyses.common` (`genetics`, `demography`, `phylogeny`) to write all canonical
 Grambank data tables into `analyses/grambank/data/`:
-  - `language_data.csv`          (All 225 GeLaTo-linked Grambank languages with 5-domain
+  - `language_data.csv`          (All 222 GeLaTo-linked Grambank languages with 5-domain
                                   counts, raw unmasked irregularity counts, non-morphological
                                   documentation coverage, demography, and legacy counts)
-  - `populations.csv`            (364 main-set populations linked to Grambank languages)
-  - `individuals.csv`            (All individuals belonging to those 364 populations)
-  - `phylo_tree.nwk`             (Glottolog topology Newick for all 225 languages)
+  - `populations.csv`            (361 main-set populations linked to Grambank languages)
+  - `individuals.csv`            (All individuals belonging to those 361 populations)
+  - `phylo_tree.nwk`             (Glottolog topology Newick for all 222 languages)
   - `prep_summary.json`          (Dataset, 5-domain eligibility, and demography summary)
   - `items_metadata.csv`         (29 clean items across v_breadth, n_breadth, v_irreg, n_irreg, np_agr)
-  - `item_observations.csv`      (Observed 0/1 cells across the 225 languages; domain-inapplicable
+  - `item_observations.csv`      (Observed 0/1 cells across the 222 languages; domain-inapplicable
                                   irregularity cells are NA and omitted)
-  - `language_table.csv`         (225 languages with grambank_entry, 5-domain counts, and coverage)
+  - `language_table.csv`         (222 languages with grambank_entry, 5-domain counts, and coverage)
   - `latent_prep_summary.json`   (Item-level & domain-level descriptive summary)
 
 Also ensures `analyses/common/data/gelato_populations_summary.csv` (all 558 unique
@@ -72,13 +72,12 @@ from analyses.common.phylogeny import (  # noqa: E402
 HERE = Path(__file__).resolve().parent
 DATA_DIR = HERE / "data"
 COMMON_DATA_DIR = ROOT / "analyses/common/data"
-TYP_DIR = ROOT / "outputs/pcfp_v2_links_2026_10_20/typology"
 GB_DIR = ROOT / "external/grambank/cldf"
 GLOT_DIR = ROOT / "external/glottolog-cldf/cldf"
 
-# Legacy 12 merged inflectional categories (from morph_ldl/typology/default_config.yaml),
+# Legacy 12 merged inflectional categories,
 # used to resolve dialect substitutes and retain legacy n_present/n_coded columns directly
-# from tracked Grambank and Glottolog CLDF tables (no dependency on local outputs/).
+# from tracked Grambank and Glottolog CLDF tables.
 LEGACY_CAT12_SOURCES: dict[str, tuple[str, ...]] = {
     "tense": ("GB082", "GB083", "GB084"),
     "aspect": ("GB086",),
@@ -370,10 +369,10 @@ def update_existing_language_data(out_dir: Path = DATA_DIR) -> None:
         w.writerows(merged_rows)
 
     main_rows = [r for r in merged_rows if int(r["in_main"]) == 1]
-    assert len(main_rows) == 225, f"Expected 225 main Grambank languages, got {len(main_rows)}"
+    assert len(main_rows) == 222, f"Expected 222 main Grambank languages, got {len(main_rows)}"
     n_pop_main = sum(int(r["has_pop"]) for r in main_rows)
     n_area_main = sum(int(r["has_area"]) for r in main_rows)
-    assert n_pop_main >= 215 and n_area_main >= 210
+    assert n_pop_main >= 212 and n_area_main >= 208
 
     both_main = [r for r in main_rows if int(r["has_area"]) == 1]
     lp = [float(r["log_pop"]) for r in both_main]
@@ -426,7 +425,7 @@ def update_existing_language_data(out_dir: Path = DATA_DIR) -> None:
 
 def prepare_item_tables(out_dir: Path = DATA_DIR) -> None:
     """Prepare canonical 29-item 5-domain tables (`items_metadata.csv`, `item_observations.csv`,
-    `language_table.csv`, `latent_prep_summary.json`) across all 225 GeLaTo-linked Grambank languages."""
+    `language_table.csv`, `latent_prep_summary.json`) across all 222 GeLaTo-linked Grambank languages."""
     gb_codes: dict[str, set[str]] = {}
     with open(GB_DIR / "codes.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
@@ -439,7 +438,7 @@ def prepare_item_tables(out_dir: Path = DATA_DIR) -> None:
 
     with open(out_dir / "language_data.csv", encoding="utf-8") as f:
         lang_rows = list(csv.DictReader(f))
-    assert len(lang_rows) == 225
+    assert len(lang_rows) == 222
 
     needed_entries = {r["grambank_entry"] for r in lang_rows}
     raw_by_entry: dict[str, dict[str, str]] = {e: {} for e in needed_entries}
@@ -512,7 +511,7 @@ def prepare_item_tables(out_dir: Path = DATA_DIR) -> None:
         w.writeheader()
         w.writerows(lang_rows)
 
-    # Compute exact domain eligibility counts across all 225, n_A >= 3 w/ f3_fixed, and n_A >= 5 w/ f3_fixed
+    # Compute exact domain eligibility counts across all 222, n_A >= 3 w/ f3_fixed, and n_A >= 5 w/ f3_fixed
     f3f_rows = load_f3_fixed_scores(F3_FIXED_CSV)
     f3f_iter = f3f_rows if isinstance(f3f_rows, list) else f3f_rows.to_dict("records")
     pop_has_f3 = {
@@ -581,7 +580,7 @@ def derive_grambank_metadata_from_cldf(
     glot_dir: Path = GLOT_DIR,
 ) -> list[dict[str, object]]:
     """Derive grambank_entry, name, family, macroarea, and legacy cat12 n_present/n_coded
-    directly from tracked Grambank & Glottolog CLDF tables (matching morph_ldl.typology.stage)."""
+    directly from tracked Grambank & Glottolog CLDF tables."""
     with open(glot_dir / "languages.csv", encoding="utf-8") as f:
         gl_by_id = {r["ID"]: r for r in csv.DictReader(f)}
 
@@ -660,19 +659,17 @@ def main(out_dir: Path = DATA_DIR) -> None:
 
     # Read ALL GeLaTo-linked Grambank rows (ungated from meets_coverage_main!)
     links_path = COMMON_DATA_DIR / "analysis_links.csv"
-    if not links_path.is_file():
-        links_path = TYP_DIR / "analysis_links.csv"
     with open(links_path, encoding="utf-8") as f:
         al_rows = [r for r in csv.DictReader(f) if r["in_grambank"] == "True"]
     main_links = [r for r in al_rows if r["analysis"] == "main"]
     main_link_by_pop = {r["population"]: r for r in main_links}
     assert len(main_link_by_pop) == len(main_links)
-    assert len(main_links) == 364, f"Expected 364 main Grambank links, got {len(main_links)}"
+    assert len(main_links) == 361, f"Expected 361 main Grambank links, got {len(main_links)}"
     in_set = {s: {r["population"] for r in al_rows if r["analysis"] == s} for s in SETS}
     assert all(in_set[s] <= in_set["main"] for s in SETS)
 
     main_gcs = sorted({r["glottocode"] for r in main_links})
-    assert len(main_gcs) == 225, f"Expected 225 unique Grambank languages, got {len(main_gcs)}"
+    assert len(main_gcs) == 222, f"Expected 222 unique Grambank languages, got {len(main_gcs)}"
 
     # Derive grambank_entry & metadata directly from tracked Grambank & Glottolog CLDF tables
     g_rows = derive_grambank_metadata_from_cldf(main_gcs, gb_dir=GB_DIR, glot_dir=GLOT_DIR)
@@ -795,7 +792,7 @@ def main(out_dir: Path = DATA_DIR) -> None:
             pop_rows.append(merged_p)
         write_rows_csv(pop_rows, out_dir / "populations.csv", pop_cols, ndigits=7)
 
-    # Language table, coordinates, and Glottolog phylogeny across all 225 languages
+    # Language table, coordinates, and Glottolog phylogeny across all 222 languages
     with open(ROOT / "external/glottolog-cldf/cldf/languages.csv", encoding="utf-8") as f:
         gl_by_id = {r["ID"]: r for r in csv.DictReader(f)}
 
@@ -963,7 +960,7 @@ def main(out_dir: Path = DATA_DIR) -> None:
     if not gel_sum_path.exists() or "--refresh-gelato-summary" in sys.argv:
         build_gelato_populations_summary(out_path=gel_sum_path)
 
-    print("Prepared Grambank canonical 5-domain tables (225 languages, 364 populations) in:", out_dir)
+    print("Prepared Grambank canonical 5-domain tables (222 languages, 361 populations) in:", out_dir)
 
 
 if __name__ == "__main__":

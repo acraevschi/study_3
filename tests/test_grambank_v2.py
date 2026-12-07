@@ -34,7 +34,7 @@ class TestGrambankV2Pipeline(unittest.TestCase):
 
         cov = compute_grambank_nonmorph_coverage()
         rows = cov if isinstance(cov, list) else cov.to_dict("records")
-        self.assertEqual(len(rows), 225)
+        self.assertEqual(len(rows), 222)
         self.assertTrue(all(int(r["n_nonmorph_total"]) == 151 for r in rows))
 
     def test_boolean_and_prerequisite_conditioning_rules(self) -> None:
@@ -81,7 +81,7 @@ class TestGrambankV2Pipeline(unittest.TestCase):
         with open(GB_DATA / "item_observations.csv", encoding="utf-8") as f:
             obs = list(csv.DictReader(f))
 
-        # Dialect links resolved across all 225 languages
+        # Dialect links resolved across all 222 languages
         self.assertEqual(ld["kare1335"]["grambank_entry"], "nort2673")
         self.assertEqual(ld["selk1253"]["grambank_entry"], "sout3262")
         self.assertEqual(ld["tere1279"]["grambank_entry"], "guan1270")
@@ -158,9 +158,9 @@ class TestGrambankV2Pipeline(unittest.TestCase):
         with open(GB_DATA / "language_data.csv", encoding="utf-8") as f:
             expected = {r["glottocode"]: r for r in csv.DictReader(f)}
 
-        # Direct CLDF metadata derivation matches all 225 rows of canonical language_data.csv 100%
+        # Direct CLDF metadata derivation matches all 222 rows of canonical language_data.csv 100%
         derived = derive_grambank_metadata_from_cldf(sorted(expected.keys()))
-        self.assertEqual(len(derived), 225)
+        self.assertEqual(len(derived), 222)
         for row in derived:
             gc = str(row["glottocode"])
             exp = expected[gc]
@@ -169,11 +169,10 @@ class TestGrambankV2Pipeline(unittest.TestCase):
             self.assertEqual(int(row["n_present"]), int(exp["n_present"]), f"{gc} n_present mismatch")
             self.assertEqual(int(row["n_coded"]), int(exp["n_coded"]), f"{gc} n_coded mismatch")
 
-        # Full prepare.main() succeeds into a temp dir even when TYP_DIR does not exist
+        # Full prepare.main() succeeds into a temp dir directly from tracked CLDF + common data
         with tempfile.TemporaryDirectory() as tmp:
             tmp_out = Path(tmp) / "grambank_data"
-            with mock.patch.object(gb_prepare, "TYP_DIR", Path(tmp) / "nonexistent_outputs_typology"):
-                gb_prepare.main(out_dir=tmp_out)
+            gb_prepare.main(out_dir=tmp_out)
             with open(tmp_out / "language_data.csv", encoding="utf-8") as f:
                 actual = {r["glottocode"]: r for r in csv.DictReader(f)}
             self.assertEqual(set(actual.keys()), set(expected.keys()))
