@@ -39,7 +39,7 @@ sem_rds_paths <- setNames(
   DOMAIN_ORDER
 )
 bb_rds_paths <- setNames(
-  file.path(root_dir, "analyses/grambank/baseline/fits/bb",
+  file.path(root_dir, "analyses/grambank/fits/bb",
             sprintf("bb__%s__maximal__f3_fixed_main_n3.rds", DOMAIN_ORDER)),
   DOMAIN_ORDER
 )
@@ -239,6 +239,7 @@ xlim_a <- xlim_a + c(-0.04, 0.04) * diff(xlim_a)
 make_panel_a_dom <- function(dom_id, show_y = FALSE, show_x = FALSE) {
   d <- subset(df_fixed, domain == dom_id)
   col_d   <- DOMAIN_COLS[[dom_id]]
+  col_txt <- DOMAIN_TXT_COLS[[dom_id]]
   shp_sem <- DOMAIN_SHAPES_FILLED[[dom_id]]
   shp_bb  <- DOMAIN_SHAPES_OPEN[[dom_id]]
 
@@ -271,7 +272,7 @@ make_panel_a_dom <- function(dom_id, show_y = FALSE, show_x = FALSE) {
     ) +
     theme_track1() +
     theme(
-      plot.title = element_text(colour = col_d, face = "bold", size = 8.0, margin = margin(b = 1)),
+      plot.title = element_text(colour = col_txt, face = "bold", size = 8.0, margin = margin(b = 1)),
       plot.subtitle = element_text(colour = INK2, size = 7.0, margin = margin(b = 2)),
       axis.text.y = if (show_y) element_text(colour = INK_BODY, size = 7.2) else element_blank(),
       axis.text.x = element_text(colour = INK2, size = 7.0),
@@ -287,25 +288,37 @@ p_npa <- make_panel_a_dom("np_agr",    show_y = FALSE, show_x = TRUE)
 p_vi  <- make_panel_a_dom("v_irreg",   show_y = TRUE,  show_x = TRUE)
 p_ni  <- make_panel_a_dom("n_irreg",   show_y = FALSE, show_x = TRUE)
 
-key_df <- data.frame(
-  y   = c(5.70, 4.45, 2.95, 1.80, 0.65),
-  lab = c("2PL IRT-SEM (focal)", "Beta-Binomial (simpler)",
-          "Verbs (circle)", "Nouns (triangle)", "NP agreement (square)"),
-  shp = c(16, 21, 16, 17, 15),
-  col = c(INK_BODY, INK2, INK_BODY, INK_BODY, COL_MAG),
+key_est <- data.frame(
+  y   = c(5.70, 4.70),
+  lab = c("Filled: 2PL IRT-SEM (focal)", "Open: Beta-Binomial (simpler)"),
+  shp = c(16, 21),
+  alp = c(1.0, 0.65),
+  stringsAsFactors = FALSE
+)
+key_pos <- data.frame(
+  y   = c(2.40, 1.45, 0.50),
+  lab = c("Circle: Verbs", "Triangle: Nouns", "Square: NP agreement"),
+  shp = c(16, 17, 15),
   stringsAsFactors = FALSE
 )
 
-p_key <- ggplot(key_df, aes(x = 0.10, y = y)) +
-  geom_point(aes(shape = I(shp), colour = I(col)), fill = "white", size = 2.0, stroke = 0.65) +
-  geom_text(aes(x = 0.22, label = lab), hjust = 0, size = 7.1 / .pt,
-            colour = INK_BODY, family = "Helvetica") +
-  annotate("text", x = 0.06, y = 7.20, hjust = 0, label = "Estimator & POS key",
-           size = 7.4 / .pt, fontface = "bold", colour = INK, family = "Helvetica") +
-  annotate("text", x = 0.06, y = -0.55, hjust = 0, vjust = 1,
-           label = "Thick: 80% CrI | Thin: 95% CrI\nShaded: \u00b10.15 SD ROPE",
-           size = 7.0 / .pt, colour = INK2, lineheight = 1.18, family = "Helvetica") +
-  coord_cartesian(xlim = c(0, 1.65), ylim = c(-2.45, 7.65), clip = "off") +
+p_key <- ggplot() +
+  annotate("text", x = 0.04, y = 6.75, hjust = 0, label = "Estimator (fill)",
+           size = 7.1 / .pt, fontface = "bold", colour = INK, family = "Helvetica") +
+  geom_point(data = key_est, aes(x = 0.10, y = y, shape = I(shp), alpha = I(alp)),
+             colour = INK_BODY, fill = "white", size = 1.90, stroke = 0.65) +
+  geom_text(data = key_est, aes(x = 0.21, y = y, label = lab),
+            hjust = 0, size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
+  annotate("text", x = 0.04, y = 3.45, hjust = 0, label = "POS (shape; col. = domain)",
+           size = 7.1 / .pt, fontface = "bold", colour = INK, family = "Helvetica") +
+  geom_point(data = key_pos, aes(x = 0.10, y = y, shape = I(shp)),
+             colour = INK_BODY, size = 1.90) +
+  geom_text(data = key_pos, aes(x = 0.21, y = y, label = lab),
+            hjust = 0, size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
+  annotate("text", x = 0.04, y = -0.55, hjust = 0, vjust = 1,
+           label = "Thick: 80% CI | Thin: 95% CI\nShaded: \u00b10.15 SD ROPE",
+           size = 7.0 / .pt, colour = INK2, lineheight = 1.15, family = "Helvetica") +
+  coord_cartesian(xlim = c(0, 1.82), ylim = c(-1.65, 7.25), clip = "off") +
   theme_void()
 
 pA_hdr <- ggplot() +
@@ -317,7 +330,7 @@ pA_hdr <- ggplot() +
   theme(plot.margin = margin(1, 0, 1, 0))
 
 pA_grid <- (p_vb | p_nb | p_npa) / (p_vi | p_ni | p_key) +
-  plot_layout(heights = c(1.0, 1.12), widths = c(1.0, 1.0, 1.0))
+  plot_layout(heights = c(1.0, 1.12), widths = c(1.56, 1.0, 1.0))
 
 # --- Panel B: Latent Structural Variance Decomposition (0%-100%, 2PL IRT-SEM) ---
 df_var <- subset(sum_df, component_type == "var_share")
@@ -339,7 +352,7 @@ br_gp_rng <- round(range(subset(df_var, parameter == "share_gp" &
 ir_ph_rng <- round(range(subset(df_var, parameter == "share_phylo" &
                                 domain %in% c("v_irreg", "n_irreg", "np_agr"))$pct_mean))
 sub_b_txt <- sprintf(
-  "Breadth means: %d%%\u2013%d%% spatial GP | Irregularity & NP agreement means: %d%%\u2013%d%% phylogeny",
+  "Breadth is mostly spatial (%d%%\u2013%d%% GP); irregularity & agreement are mostly phylogenetic (%d%%\u2013%d%%)",
   br_gp_rng[1], br_gp_rng[2], ir_ph_rng[1], ir_ph_rng[2]
 )
 
@@ -405,9 +418,10 @@ df_curves <- do.call(rbind, curve_list)
 make_panel_c_dom <- function(dom_id, show_y = FALSE) {
   d_foc <- subset(df_curves, domain == dom_id)
   d_bg  <- subset(df_curves, domain != dom_id)
-  col_d <- DOMAIN_COLS[[dom_id]]
-  lty_d <- DOMAIN_LTY[[dom_id]]
-  shp_d <- DOMAIN_SHAPES_FILLED[[dom_id]]
+  col_d   <- DOMAIN_COLS[[dom_id]]
+  col_txt <- DOMAIN_TXT_COLS[[dom_id]]
+  lty_d   <- DOMAIN_LTY[[dom_id]]
+  shp_d   <- DOMAIN_SHAPES_FILLED[[dom_id]]
   d50_v <- d50_map[[dom_id]]
   d50_k <- d50_v / 1000.0
   fmt_km <- format(round(d50_v), big.mark = ",", trim = TRUE)
@@ -426,7 +440,7 @@ make_panel_c_dom <- function(dom_id, show_y = FALSE) {
               colour = col_d, linetype = lty_d, linewidth = 0.85) +
     { if (is.finite(d50_k) && d50_k <= 6.0)
         annotate("point", x = d50_k, y = 0.5, colour = col_d, shape = shp_d, size = 1.65) } +
-    scale_x_continuous(breaks = c(0, 2, 4, 6), labels = c("0", "2", "4", "6")) +
+    scale_x_continuous(breaks = c(0, 3, 6), labels = c("0", "3", "6")) +
     scale_y_continuous(breaks = c(0.0, 0.5, 1.0), labels = c("0.0", "0.5", "1.0")) +
     coord_cartesian(xlim = c(0, 6.05), ylim = c(0.0, 1.02)) +
     labs(
@@ -438,13 +452,13 @@ make_panel_c_dom <- function(dom_id, show_y = FALSE) {
     theme_track1() +
     theme(
       panel.border = element_rect(colour = "#dfded6", fill = NA, linewidth = 0.35),
-      plot.title = element_text(colour = col_d, face = "bold", size = 7.6, margin = margin(b = 1)),
+      plot.title = element_text(colour = col_txt, face = "bold", size = 7.6, margin = margin(b = 1)),
       plot.subtitle = element_text(colour = INK2, size = 7.1, margin = margin(b = 2)),
       axis.text.y = if (show_y) element_text(colour = INK2, size = 7.0) else element_blank(),
       axis.text.x = element_text(colour = INK2, size = 7.0),
       axis.title.y = element_text(colour = INK_BODY, size = 7.6, margin = margin(r = 3)),
       panel.grid.major = element_line(colour = GRID_MAJ, linewidth = 0.25),
-      plot.margin = margin(2, 3, 1, if (show_y) 4 else 2)
+      plot.margin = margin(2, 4.5, 1, if (show_y) 4 else 3.5)
     )
 }
 
@@ -453,17 +467,18 @@ pC_hdr <- ggplot() +
            label = "c   Spatial GP correlation decay over great-circle distance (2PL IRT-SEM)",
            size = 9.0 / .pt, fontface = "bold", colour = INK, family = "Helvetica") +
   annotate("text", x = 0.004, y = 0.24, hjust = 0, vjust = 0.5,
-           label = "Posterior median curve & 80% CrI ribbon (grey lines: other domains; dashed line: \u03c1 = 0.5 horizon)",
+           label = "Posterior median curve & 80% CI ribbon (grey lines: other domains; dashed line: \u03c1 = 0.5 horizon)",
            size = 7.2 / .pt, colour = INK2, family = "Helvetica") +
   coord_cartesian(xlim = c(0, 1), ylim = c(0, 1), expand = FALSE, clip = "off") +
   theme_void() +
   theme(plot.margin = margin(4, 0, 1, 0))
 
-pC_row <- make_panel_c_dom("v_breadth", show_y = TRUE) |
-          make_panel_c_dom("n_breadth", show_y = FALSE) |
-          make_panel_c_dom("v_irreg",   show_y = FALSE) |
-          make_panel_c_dom("n_irreg",   show_y = FALSE) |
-          make_panel_c_dom("np_agr",    show_y = FALSE)
+pC_row <- (make_panel_c_dom("v_breadth", show_y = TRUE) |
+           make_panel_c_dom("n_breadth", show_y = FALSE) |
+           make_panel_c_dom("v_irreg",   show_y = FALSE) |
+           make_panel_c_dom("n_irreg",   show_y = FALSE) |
+           make_panel_c_dom("np_agr",    show_y = FALSE)) +
+  plot_layout(widths = c(1.26, 1.0, 1.0, 1.0, 1.0))
 
 pC_xlab <- ggplot() +
   annotate("text", x = 0.53, y = 0.55, hjust = 0.5, vjust = 0.5,

@@ -55,6 +55,14 @@ DOMAIN_COLS <- c(
   np_agr    = COL_MAG
 )
 
+DOMAIN_TXT_COLS <- c(
+  v_breadth = COL_BREADTH,
+  n_breadth = COL_BREADTH,
+  v_irreg   = COL_IRREG_TXT,
+  n_irreg   = COL_IRREG_TXT,
+  np_agr    = COL_MAG
+)
+
 DOMAIN_SHAPES_FILLED <- c(
   v_breadth = 16,
   n_breadth = 17,
@@ -121,7 +129,7 @@ theme_track1 <- function(base_size = 8.5) {
       plot.caption = element_text(colour = INK2, size = 7.0, hjust = 0),
       plot.background = element_rect(fill = "white", colour = NA),
       panel.background = element_rect(fill = "white", colour = NA),
-      strip.text = element_text(colour = INK_BODY, face = "bold", size = 7.7),
+      strip.text = element_text(colour = INK_BODY, face = "bold", size = 7.8),
       plot.title.position = "plot",
       plot.margin = margin(5, 6, 5, 5)
     )

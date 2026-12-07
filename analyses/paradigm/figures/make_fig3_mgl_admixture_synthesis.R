@@ -51,13 +51,13 @@ for (td in t1_defs) {
 # Section 2 & 3: Track 2 Paradigm Predictability (Block 1 + Key Block 2)
 spec_defs <- list(
   list(sec = "Track 2\nBlock 1", lbl = "Maximal (Phylo + GP)",    sg = "maximal",          meas = "f3_fixed", min_n = 3L),
-  list(sec = "Track 2\nBlock 1", lbl = "LOO: no spatial GP",      sg = "loo_no_space",     meas = "f3_fixed", min_n = 3L),
-  list(sec = "Track 2\nBlock 1", lbl = "LOO: no paradigm size",   sg = "loo_no_cdist",     meas = "f3_fixed", min_n = 3L),
-  list(sec = "Track 2\nBlock 1", lbl = "LOO: no demography",      sg = "loo_no_demog",     meas = "f3_fixed", min_n = 3L),
-  list(sec = "Track 2\nBlock 1", lbl = "LOO: no lexicon prov.",   sg = "loo_no_lexprov",   meas = "f3_fixed", min_n = 3L),
+  list(sec = "Track 2\nBlock 1", lbl = "No spatial GP",      sg = "loo_no_space",     meas = "f3_fixed", min_n = 3L),
+  list(sec = "Track 2\nBlock 1", lbl = "No paradigm size",   sg = "loo_no_cdist",     meas = "f3_fixed", min_n = 3L),
+  list(sec = "Track 2\nBlock 1", lbl = "No demography",      sg = "loo_no_demog",     meas = "f3_fixed", min_n = 3L),
+  list(sec = "Track 2\nBlock 1", lbl = "No lexicon prov.",   sg = "loo_no_lexprov",   meas = "f3_fixed", min_n = 3L),
   list(sec = "Track 2\nBlock 1", lbl = "Within-family (Mundlak)", sg = "mundlak_wb",       meas = "f3_fixed", min_n = 3L),
   list(sec = "Track 2\nBlock 2", lbl = "Full sample",             sg = "full_sample_PS",   meas = "f3_fixed", min_n = 3L),
-  list(sec = "Track 2\nBlock 2", lbl = "Cutoff n >= 5",           sg = "cutoff_n5",        meas = "f3_fixed", min_n = 5L),
+  list(sec = "Track 2\nBlock 2", lbl = "Cutoff n \u2265 5",       sg = "cutoff_n5",        meas = "f3_fixed", min_n = 5L),
   list(sec = "Track 2\nBlock 2", lbl = "Strict links",            sg = "strict_links",     meas = "f3_fixed", min_n = 3L),
   list(sec = "Track 2\nBlock 2", lbl = "Bouckaert stem",          sg = "bouckaert_stem",   meas = "f3_fixed", min_n = 3L),
   list(sec = "Track 2\nBlock 2", lbl = "Bouckaert crown",         sg = "bouckaert_crown",  meas = "f3_fixed", min_n = 3L),
@@ -130,11 +130,11 @@ pA <- ggplot(dfA, aes(x = mean, y = row_lbl, colour = series, shape = series)) +
   scale_x_continuous(breaks = c(-0.6, -0.3, 0.0, 0.3, 0.6)) +
   coord_cartesian(xlim = xlim_a) +
   labs(
-    title = "a   Cross-family f3 slopes: Track 1 reference & Track 2 two-block synthesis",
+    title = expression(bold("a   Cross-family ") * bolditalic(f)[bold("3")] * bold(" slopes: Track 1 reference & Track 2 two-block synthesis")),
     subtitle = sprintf("Maximal (Phylo + GP): Verbs BF01 = %.2f, P(|b| \u2264 0.15) = %.0f%%; Nouns BF01 = %.2f, P(|b| \u2264 0.15) = %.0f%%",
                        v_max$b_bf01_norm, 100 * v_max$b_p_rope_015,
                        n_max$b_bf01_norm, 100 * n_max$b_p_rope_015),
-    x = "Slope per SD of cross-family f3 (80% & 95% CrI; shaded: \u00b10.15 ROPE)",
+    x = expression("Slope per SD of cross-family " * italic(f)[3] * " (80% & 95% CI; shaded: \u00b10.15 ROPE)"),
     y = NULL
   ) +
   theme_track2() +
@@ -151,12 +151,11 @@ pA <- ggplot(dfA, aes(x = mean, y = row_lbl, colour = series, shape = series)) +
     legend.margin = margin(t = -2, b = 0)
   )
 
-# --- Panel B: Full Specification Curve across all fitted H_tree models (excluding xmode == "none") ---
-h_outcomes <- c("h_tree_bits", "h_tree_480_bits", "h_tree_topfreq_bits",
-                "h_tree_neural_bits", "h_tree_malouf_bits", "h_tree_phon_bits")
+# --- Panel B: Specification Curve across f3_fixed MGL H_tree models ---
+h_outcomes <- c("h_tree_bits", "h_tree_480_bits", "h_tree_topfreq_bits", "h_tree_malouf_bits")
 
 prep_sc <- function(df, lbl) {
-  sub <- subset(df, outcome %in% h_outcomes & xmode != "none" & !is.na(b_mean))
+  sub <- subset(df, measure == "f3_fixed" & outcome %in% h_outcomes & xmode != "none" & !is.na(b_mean))
   q80 <- get_exact_q80(sub, "b")
   sub$lo80 <- q80$lo80
   sub$hi80 <- q80$hi80
@@ -180,7 +179,7 @@ mk_sc_lab <- function(sub, grp) {
   med_rope <- 100 * median(sub$b_p_rope_015, na.rm = TRUE)
   data.frame(
     pos_grp = grp,
-    lab = sprintf("%s (%d specs)\n%d/%d include 0 (95%% CrI)\nMedian ROPE share: %.0f%%",
+    lab = sprintf("%s (%d specs)\n%d/%d include 0 (95%% CI)\nMedian ROPE share: %.0f%%",
                   grp, n_tot, n_zero, n_tot, med_rope),
     stringsAsFactors = FALSE
   )
@@ -205,8 +204,8 @@ pB <- ggplot(dfB, aes(x = rank, y = b_mean, colour = pos_grp)) +
   scale_y_continuous(breaks = c(-0.5, 0.0, 0.5)) +
   coord_cartesian(ylim = c(y_lim_b[1] - 0.04 * y_span, y_top_b)) +
   labs(
-    title = expression(bold("b   Full specification curve across fitted ") * bolditalic(H)[bold("tree")] * bold(" models")),
-    x = "Model specifications, sorted by posterior mean (thick: 80% CrI; thin: 95% CrI)",
+    title = expression(bold("b   Specification curve across ") * bolditalic(f)[bold("3")] * bold(" MGL ") * bolditalic(H)[bold("tree")] * bold(" models")),
+    x = "Model specifications, sorted by posterior mean (thick: 80% CI; thin: 95% CI)",
     y = "Slope per SD"
   ) +
   theme_track2() +

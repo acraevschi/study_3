@@ -89,8 +89,8 @@ pA <- ggplot(df, aes(x = beta_mean, y = item_label, colour = domain, shape = dom
   scale_x_continuous(breaks = c(-1.0, -0.5, 0.0, 0.5, 1.0, 1.5)) +
   coord_cartesian(xlim = xlim_b) +
   labs(
-    title = "a   Item-specific cross-family f3 slopes (varying-slope 2PL)",
-    x = "Logit slope per SD of f3 (80% & 95% CrI)",
+    title = expression(bold("a   Item-specific cross-family ") * bolditalic(f)[bold("3")] * bold(" slopes (varying-slope 2PL)")),
+    x = expression("Slope per SD of " * italic(f)[3] * " (logit scale; 80% & 95% CI)"),
     y = NULL
   ) +
   theme_track1() +

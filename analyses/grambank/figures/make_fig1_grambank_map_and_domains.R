@@ -16,7 +16,7 @@ ld  <- read.csv(file.path(root_dir, "analyses/grambank/data/language_data.csv"),
 ex  <- load_track1_f3_exposure(root_dir, set_name = "main", min_n = 3L)
 eap <- read.csv(file.path(root_dir, "analyses/grambank/latent_sem/results_domain/sem_latent_eap.csv"), stringsAsFactors = FALSE)
 
-# --- Panel A: Global Map of 225 GeLaTo-Linked Grambank Languages ---
+# --- Panel A: Global Map of 222 GeLaTo-Linked Grambank Languages ---
 d_map <- merge(subset(ld, in_main == 1L), ex[, c("glottocode", "f3_raw", "f3_scaled")],
                by = "glottocode", all.x = TRUE)
 d_has <- subset(d_map, !is.na(f3_scaled))
@@ -45,8 +45,8 @@ pA <- ggplot() +
   labs(
     title = sprintf("a   %d GeLaTo-linked Grambank languages (%d families)",
                     nrow(d_map), length(unique(d_map$family))),
-    subtitle = sprintf("Filled: %d languages with cross-family f3 (n \u2265 3); open circles: %d without f3 (n < 3 or isolate)",
-                       nrow(d_has), nrow(d_no))
+    subtitle = bquote("Filled: " * .(nrow(d_has)) * " languages with cross-family " * italic(f)[3] *
+                      " (n \u2265 3); open circles: " * .(nrow(d_no)) * " without " * italic(f)[3] * " (n < 3 or isolate)")
   ) +
   theme_track1() +
   theme(
@@ -115,6 +115,7 @@ pB1 <- ggplot() +
   coord_cartesian(xlim = c(-0.03, 1.03), ylim = c(0.5, length(lbl_order) + 0.5)) +
   labs(
     title = "b   Domain feature shares (median & IQR)",
+    subtitle = bquote("Observed shares (\u226560% coded among " * italic(f)[3] * " languages)"),
     x = "Proportion of coded features present",
     y = NULL
   ) +
@@ -188,9 +189,10 @@ pB2 <- ggplot(df_dec, aes(x = breadth, y = irreg, shape = pos, linetype = pos)) 
   scale_shape_manual(values = c("Verbs" = 16, "Nouns" = 17), guide = "none") +
   scale_linetype_manual(values = c("Verbs" = "solid", "Nouns" = "dashed"), guide = "none") +
   scale_x_continuous(breaks = c(-2, 0, 2, 4, 6)) +
-  coord_cartesian(ylim = c(lim_y[1] - 0.05 * diff(lim_y), lim_y[2] + 0.30 * diff(lim_y))) +
+  coord_cartesian(ylim = c(lim_y[1] - 0.05 * diff(lim_y), lim_y[2] + 0.17 * diff(lim_y))) +
   labs(
     title = "c   Latent breadth vs. irregularity decoupling",
+    subtitle = bquote("Raw unweighted 2PL EAPs (cf. phylo/spatial " * rho[latent] * " in Fig. 2c)"),
     x = expression("Latent enumerative breadth (" * theta[breadth] * ")"),
     y = expression("Latent irregularity (" * theta[irreg] * ")")
   ) +

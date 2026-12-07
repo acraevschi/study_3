@@ -67,15 +67,15 @@ world_df <- subset(map_data("world"), region != "Antarctica")
 pA <- ggplot() +
   geom_polygon(data = world_df, aes(long, lat, group = group),
                fill = MAP_LAND, colour = "white", linewidth = 0.15) +
-  geom_point(data = meta_no_f3,
-             aes(lon, lat, shape = coverage),
-             size = 2.35, fill = "white", colour = INK2, stroke = 0.55) +
   geom_point(data = meta_has_f3[order(meta_has_f3$f3_scaled), ],
              aes(lon, lat, fill = f3_scaled, shape = coverage),
              size = 2.35, colour = "white", stroke = 0.35) +
-  annotate("text", x = -102, y = -35, hjust = 0, vjust = 0,
-           label = sprintf("Open markers: %d languages without f3 (n < 3 / isolate)", n_miss_f3),
-           size = 7.0 / .pt, colour = INK2, family = "Helvetica") +
+  geom_point(data = meta_no_f3,
+             aes(lon, lat, shape = coverage),
+             size = 2.35, fill = "white", colour = INK2, stroke = 0.55) +
+  annotate("text", x = -102, y = -39.5, hjust = 0, vjust = 0,
+           label = sprintf("paste('Open markers: %d languages without ', italic(f)[3], ' (', italic(n), ' < 3 / isolate)')", n_miss_f3),
+           parse = TRUE, size = 7.0 / .pt, colour = INK2, family = "Helvetica") +
   scale_fill_gradientn(
     colours = SEQ_F3,
     trans = "sqrt",
@@ -95,10 +95,9 @@ pA <- ggplot() +
       override.aes = list(fill = INK_BODY, colour = "white", size = 2.4, stroke = 0.35)
     )
   ) +
-  coord_quickmap(xlim = c(-105, 155), ylim = c(-40, 75), expand = FALSE) +
+  coord_quickmap(xlim = c(-105, 155), ylim = c(-42, 75), expand = FALSE) +
   labs(
-    title = sprintf("a   %d GeLaTo languages (%d with cross-family f3; %d orth. units, %d families)",
-                    nrow(all_meta), n_with_f3, sum(u120$representation == "orth"), length(unique(all_meta$family)))
+    title = bquote(bold("a   " * .(nrow(all_meta)) * " GeLaTo languages (" * .(n_with_f3) * " with cross-family " * italic(f)[3] * "; " * .(sum(u120$representation == "orth")) * " orth. units, " * .(length(unique(all_meta$family))) * " families)"))
   ) +
   theme_track2() +
   theme(
@@ -135,8 +134,8 @@ ex_specs <- data.frame(
                 "Gulf Arabic (V)", "Irish (N)", "English (V)",
                 "Spanish (V)", "Finnish (N)", "Turkish (V)",
                 "Cusco Quechua (N)"),
-  lx    = c( 4.2,  9.5,  5.2, 24.5,  6.8,  8.8,  78.0, 130.0, 210.0, 245.0),
-  ly    = c( 7.05, 5.55, 5.65, 4.45, 4.10, 2.80,  1.35,  2.75,  3.60,  2.00),
+  lx    = c( 4.2, 10.2,  4.8, 24.5,  6.8,  8.8,  92.0, 150.0, 218.0, 268.0),
+  ly    = c( 7.05, 5.48, 5.75, 4.55, 4.10, 2.80,  1.15,  1.95,  2.80,  3.75),
   hjust = c( 0.0,  0.0,  1.0,  0.0,  0.0,  0.0,   1.0,   1.0,   1.0,   1.0),
   stringsAsFactors = FALSE
 )

@@ -8,8 +8,8 @@ End-to-end reproducible pipeline evaluating **integrative morphological complexi
 
 | Path | Description |
 | :--- | :--- |
-| [`ingestion/`](ingestion/) | Programmatic acquisition (`fetch_sources.py`), NFC/orthographic hygiene, syncretism deduplication, 3-rule Union-Find root-cognate grouping (`grouping.py`), Malouf (2017) vowel-harmony pre-abstraction (`harmony_malouf.py`), and deterministic SHA-256 CV splits (`splits.py`). |
-| [`frequencies/`](frequencies/) | Open-corpus token-frequency acquisition (`fetch_frequencies.py`: UD v2.15 `@r2.15`, Leipzig Corpora Collection static archives, `wordfreq` v3.1.1), script-pure UD-POS + 5-step EM homograph matching (`match_paradigms.py`), and `topfreq120` splits. |
+| [`ingestion/`](ingestion/) | NFC/orthographic hygiene, syncretism deduplication, 3-rule Union-Find root-cognate grouping (`grouping.py`), Malouf (2017) vowel-harmony pre-abstraction (`harmony_malouf.py`), and deterministic SHA-256 CV splits (`splits.py`); raw downloads live in [`data_fetching/fetch_sources.py`](../../data_fetching/fetch_sources.py). |
+| [`frequencies/`](frequencies/) | Script-pure UD-POS + 5-step EM homograph matching (`match_paradigms.py`) and `topfreq120` splits; corpus downloads live in [`data_fetching/fetch_frequencies.py`](../../data_fetching/fetch_frequencies.py) (with [`data_fetching/mgn_language_map.py`](../../data_fetching/mgn_language_map.py)). |
 | [`mgl/`](mgl/) | Zero-language-tuned **Multi-Locus Autosegmental Vowel-Tier Minimal Generalization Learner** (Albright & Hayes 2002/2003 Mikheev $\pi_L(0.75)$ + residue impugnment $\pi_U(0.95)$ + proper Dirichlet escape over $\Sigma^*$) and Chu–Liu–Edmonds / $k=3$ PoE paradigm topology evaluator (`evaluate_mgl.py`). |
 | [`neural/`](neural/) | **3-Seed Hard-Monotonic Neural Transducer** (Wu & Cotterell 2019 exact anti-diagonal wavefront forward DP over $\Sigma^*$ + batched string-marginal beam search on `mps`/`cuda`/`cpu`). |
 | [`stage2/`](stage2/) | Separate 1-row-per-`glottocode` Verb (`V`) & Noun (`N`) data assembly (`prepare_stage2.py`), precision-weighted phylogenetic/spatial Berkson Stage-2 `f3_fixed` regressions (`fit_stage2.R`), and two-level token-frequency entrenchment models (`fit_entrenchment.R`). |
@@ -27,14 +27,14 @@ All Python and R scripts run with explicit single-thread BLAS/OpenMP caps:
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
 # 0. Clone pinned external repositories (external/glottolog-cldf, external/grambank, external/languages-of-the-world)
-bash scripts/fetch_external.sh
+bash data_fetching/fetch_external.sh
 
 # 1. Fetch & SHA-256-verify paradigm sources + build lexicons, Malouf tables, and CV splits
-.venv/bin/python analyses/paradigm/ingestion/fetch_sources.py --workers 4
+.venv/bin/python data_fetching/fetch_sources.py --workers 4
 .venv/bin/python analyses/paradigm/ingestion/build_lexicons.py
 
 # 2. Fetch & SHA-256-verify open token-frequency corpora + match onto paradigms & build topfreq120 splits
-.venv/bin/python analyses/paradigm/frequencies/fetch_frequencies.py --workers 2
+.venv/bin/python data_fetching/fetch_frequencies.py --workers 2
 .venv/bin/python analyses/paradigm/frequencies/match_paradigms.py
 
 # 3. Evaluate Multi-Locus Vowel-Tier MGL across all 4 regimes
@@ -63,7 +63,7 @@ for s in analyses/paradigm/figures/make_fig*.R; do
   FORCE_CSV_FALLBACK=1 Rscript "$s"
 done
 
-# 7. Run automated repository test suite (Track 2, Track 1, common, and morph_ldl tests)
+# 7. Run automated repository test suite (common, Track 1, and Track 2 tests)
 .venv/bin/python -m pytest -m "not slow"
 ```
 
@@ -85,28 +85,28 @@ done
 
 Standardized posterior slopes per 1 SD of cross-family `f3_fixed` under the maximal Phylogenetic + 3D spherical GP specification (`y | se(se_y, sigma = TRUE) ~ 1 + x + z_log_C_distinct + z_log_navail + source_prov + z_pop + z_area + (1 | gr(lang, cov = A)) + gp(sx, sy, sz)`, `Normal(0, 0.5)` slope prior, ROPE `[-0.15, +0.15]`):
 
-| POS | Specification (`f3_fixed`) | $N$ | MGL $\beta$ [95% CrI] | MGL $\text{BF}_{01}$ / ROPE | BiLSTM $\beta$ [95% CrI] | BiLSTM $\text{BF}_{01}$ / ROPE |
+| POS | Specification (`f3_fixed`) | $N$ | MGL $\beta$ [95% CI] | MGL $\text{BF}_{01}$ / ROPE | BiLSTM $\beta$ [95% CI] | BiLSTM $\text{BF}_{01}$ / ROPE |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Verbs (`V`)** | **`maximal`** (`main`, $n_A \ge 3$) | `42` | `-0.157 [-0.333, +0.072]` | `1.51` / `0.429` | `-0.153 [-0.456, +0.191]` | `1.98` / `0.435` |
-| **Verbs (`V`)** | `mundlak_wb` (within-family) | `42` | `-0.197 [-0.392, +0.016]` | `0.76` / `0.300` | `-0.313 [-0.635, +0.016]` | `0.48` / `0.143` |
-| **Verbs (`V`)** | `cutoff_n5` (`main`, $n_A \ge 5$) | `41` | `-0.171 [-0.354, +0.056]` | `1.26` / `0.384` | `-0.163 [-0.479, +0.196]` | `1.86` / `0.409` |
-| **Verbs (`V`)** | `strict_links` (`strict`, $n_A \ge 3$) | `37` | `-0.058 [-0.343, +0.209]` | `3.28` / `0.694` | `-0.200 [-0.600, +0.174]` | `1.52` / `0.378` |
-| **Verbs (`V`)** | `berkson_20draw` (20-draw Stage-1) | `42` | `-0.153 [-0.344, +0.076]` | `1.65` / `0.452` | `-0.162 [-0.481, +0.202]` | `1.86` / `0.407` |
-| **Verbs (`V`)** | `me_baseline` (`me(x, x_sd)`) | `42` | `-0.182 [-0.402, +0.076]` | `1.30` / `0.355` | `-0.178 [-0.523, +0.219]` | `1.70` / `0.369` |
-| **Nouns (`N`)** | **`maximal`** (`main`, $n_A \ge 3$) | `47` | `+0.085 [-0.231, +0.412]` | `2.66` / `0.576` | `+0.165 [-0.156, +0.492]` | `1.84` / `0.445` |
-| **Nouns (`N`)** | `mundlak_wb` (within-family) | `47` | `+0.062 [-0.299, +0.414]` | `2.64` / `0.583` | `+0.112 [-0.254, +0.454]` | `2.29` / `0.499` |
-| **Nouns (`N`)** | `cutoff_n5` (`main`, $n_A \ge 5$) | `46` | `+0.114 [-0.220, +0.438]` | `2.38` / `0.524` | `+0.183 [-0.138, +0.502]` | `1.64` / `0.397` |
-| **Nouns (`N`)** | `strict_links` (`strict`, $n_A \ge 3$) | `42` | `+0.073 [-0.212, +0.369]` | `3.01` / `0.644` | `+0.058 [-0.260, +0.366]` | `2.97` / `0.630` |
-| **Nouns (`N`)** | `berkson_20draw` (20-draw Stage-1) | `47` | `+0.078 [-0.254, +0.409]` | `2.67` / `0.584` | `+0.148 [-0.199, +0.479]` | `2.01` / `0.456` |
-| **Nouns (`N`)** | `me_baseline` (`me(x, x_sd)`) | `47` | `+0.104 [-0.249, +0.457]` | `2.36` / `0.528` | `+0.183 [-0.178, +0.544]` | `1.65` / `0.391` |
+| **Verbs (`V`)** | **`maximal`** (`main`, $n_A \ge 3$) | `42` | `-0.159 [-0.349, +0.066]` | `1.52` / `0.418` | `-0.150 [-0.457, +0.203]` | `2.01` / `0.434` |
+| **Verbs (`V`)** | `mundlak_wb` (within-family) | `42` | `-0.199 [-0.389, +0.008]` | `0.70` / `0.292` | `-0.307 [-0.632, +0.027]` | `0.53` / `0.154` |
+| **Verbs (`V`)** | `cutoff_n5` (`main`, $n_A \ge 5$) | `41` | `-0.171 [-0.358, +0.060]` | `1.29` / `0.387` | `-0.156 [-0.468, +0.213]` | `1.93` / `0.406` |
+| **Verbs (`V`)** | `strict_links` (`strict`, $n_A \ge 3$) | `37` | `-0.071 [-0.351, +0.208]` | `3.11` / `0.662` | `-0.194 [-0.608, +0.199]` | `1.56` / `0.382` |
+| **Verbs (`V`)** | `berkson_20draw` (20-draw Stage-1) | `42` | `-0.154 [-0.352, +0.083]` | `1.70` / `0.452` | `-0.144 [-0.456, +0.214]` | `2.05` / `0.443` |
+| **Verbs (`V`)** | `me_baseline` (`me(x, x_sd)`) | `42` | `-0.180 [-0.392, +0.060]` | `1.22` / `0.354` | `-0.177 [-0.511, +0.212]` | `1.71` / `0.380` |
+| **Nouns (`N`)** | **`maximal`** (`main`, $n_A \ge 3$) | `47` | `+0.091 [-0.236, +0.407]` | `2.61` / `0.566` | `+0.168 [-0.168, +0.490]` | `1.80` / `0.419` |
+| **Nouns (`N`)** | `mundlak_wb` (within-family) | `47` | `+0.074 [-0.268, +0.410]` | `2.62` / `0.569` | `+0.116 [-0.245, +0.456]` | `2.28` / `0.505` |
+| **Nouns (`N`)** | `cutoff_n5` (`main`, $n_A \ge 5$) | `46` | `+0.118 [-0.212, +0.438]` | `2.35` / `0.525` | `+0.197 [-0.145, +0.520]` | `1.50` / `0.367` |
+| **Nouns (`N`)** | `strict_links` (`strict`, $n_A \ge 3$) | `42` | `+0.083 [-0.207, +0.379]` | `2.90` / `0.631` | `+0.066 [-0.245, +0.364]` | `2.92` / `0.617` |
+| **Nouns (`N`)** | `berkson_20draw` (20-draw Stage-1) | `47` | `+0.079 [-0.253, +0.411]` | `2.65` / `0.577` | `+0.159 [-0.191, +0.496]` | `1.89` / `0.432` |
+| **Nouns (`N`)** | `me_baseline` (`me(x, x_sd)`) | `47` | `+0.110 [-0.238, +0.465]` | `2.30` / `0.511` | `+0.186 [-0.179, +0.534]` | `1.63` / `0.377` |
 
-*Across native-learner entropy models, `27/28` Verb and `28/28` Noun MGL `95%` CrIs—and `24/25` Verb and `24/25` Noun BiLSTM `95%` CrIs (including `100%` of `f3_fixed` models under both learners; `28/29` & `29/29` MGL and `25/26` & `25/26` BiLSTM when including the cross-learner reference row)—include zero (see [`stage2/README.md`](stage2/README.md) for the full Block 1 / Block 2 grid and sampler diagnostics).*
+*Across native-learner `f3_fixed` entropy models, `21/22` Verb (`19/20` `h_tree`, with the lone exception `loo_no_space` at `-0.189 [-0.350, -0.005]`) and `22/22` Noun (`20/20` `h_tree`) MGL `95%` CIs—and `19/19` Verb (`17/17` `h_tree`) and `19/19` Noun (`17/17` `h_tree`) BiLSTM `95%` CIs—include zero (see [`stage2/README.md`](stage2/README.md) for the full Block 1 / Block 2 grid and sampler diagnostics).*
 
 ### 3.3 Two-Level Token-Frequency Entrenchment: MGL vs. Neural BiLSTM (`results/stage2/entrenchment_{results,neural_results}_{V,N}.csv`, `all_lemmas`, `f3_fixed`, $n_A \ge 3$)
 
-| Learner | POS Sample | Languages / Lemmas | Within-Language Frequency Slope $b_{\text{freq}}$ [95% CrI] | $P(b_{\text{freq}} > 0)$ | Cross-Level `f3_fixed × Freq` ($b_{\text{int}}$) | $\text{BF}_{01}$ (`b_int = 0`) | ROPE (`b_int`) |
+| Learner | POS Sample | Languages / Lemmas | Within-Language Frequency Slope $b_{\text{freq}}$ [95% CI] | $P(b_{\text{freq}} > 0)$ | Cross-Level `f3_fixed × Freq` ($b_{\text{int}}$) | $\text{BF}_{01}$ (`b_int = 0`) | ROPE (`b_int`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **MGL** | **Verbs (`V`)** | `42` / `19,784` | `+0.095 [+0.050, +0.140]` SD | `1.0000` (`37/42 > 0`) | `-0.002 [-0.044, +0.041]` | `22.40` | `1.000` |
-| **BiLSTM** | **Verbs (`V`)** | `42` / `19,784` | `+0.093 [+0.064, +0.122]` SD | `1.0000` (`39/42 > 0`) | `-0.020 [-0.050, +0.009]` | `13.26` | `1.000` |
-| **MGL** | **Nouns (`N`)** | `44` / `26,060` | `+0.031 [+0.014, +0.048]` SD | `0.9996` (`42/44 > 0`) | `-0.002 [-0.019, +0.016]` | `55.35` | `1.000` |
-| **BiLSTM** | **Nouns (`N`)** | `44` / `26,060` | `+0.037 [+0.014, +0.060]` SD | `0.9986` (`36/44 > 0`) | `+0.006 [-0.017, +0.031]` | `36.11` | `1.000` |
+| **MGL** | **Verbs (`V`)** | `42` / `19,784` | `+0.096 [+0.053, +0.138]` SD | `1.0000` (`38/42 > 0`) | `-0.002 [-0.044, +0.041]` | `23.20` | `1.000` |
+| **BiLSTM** | **Verbs (`V`)** | `42` / `19,784` | `+0.094 [+0.064, +0.122]` SD | `1.0000` (`39/42 > 0`) | `-0.021 [-0.049, +0.009]` | `12.88` | `1.000` |
+| **MGL** | **Nouns (`N`)** | `44` / `26,060` | `+0.031 [+0.014, +0.047]` SD | `0.9992` (`42/44 > 0`) | `-0.001 [-0.019, +0.016]` | `55.05` | `1.000` |
+| **BiLSTM** | **Nouns (`N`)** | `44` / `26,060` | `+0.037 [+0.014, +0.060]` SD | `0.9986` (`36/44 > 0`) | `+0.006 [-0.017, +0.030]` | `36.81` | `1.000` |

@@ -122,7 +122,7 @@ build_pos_panel <- function(df, panel_tag, pos_title) {
   n_rows <- nrow(df)
   df$row_id <- seq_len(n_rows)
   df$lstm_higher <- df$h_tree_lstm > df$h_tree_mgl
-  df$seg_col <- ifelse(df$lstm_higher, COL_IRREG, COL_BREADTH)
+  df$seg_col <- ifelse(df$lstm_higher, COL_DIR_HIGHER, COL_DIR_LOWER)
   df$r_txt   <- sprintf("%.2f", df$lemma_pearson_r)
   df$r_col   <- ifelse(df$lemma_pearson_r >= 0.30, INK_BODY, GREY_MID)
 
@@ -154,7 +154,7 @@ build_pos_panel <- function(df, panel_tag, pos_title) {
     annotate("text", x = 8.82, y = n_rows + 1.05, hjust = 1, vjust = 0.4,
              label = "Lemma r", size = 7.0 / .pt, fontface = "bold",
              colour = INK2, family = "Helvetica") +
-    # Dumbbell connecting segment (blue: BiLSTM <= MGL; burnt-orange: BiLSTM > MGL)
+    # Dumbbell connecting segment (slate: BiLSTM <= MGL; plum: BiLSTM > MGL)
     geom_segment(aes(x = h_tree_mgl, xend = h_tree_lstm, y = row_id, yend = row_id),
                  colour = df$seg_col, linewidth = 0.62) +
     # Vowel-tier MGL endpoint: solid filled dark circle
@@ -204,22 +204,22 @@ p_key <- ggplot() +
   annotate("text",  x = 0.033, y = 0.5, hjust = 0, vjust = 0.5,
            label = "Vowel-tier MGL", size = 7.2 / .pt, fontface = "bold",
            colour = INK_BODY, family = "Helvetica") +
-  # Item 2: BiLSTM <= MGL (blue segment + open diamond)
+  # Item 2: BiLSTM <= MGL (slate segment + open diamond)
   annotate("segment", x = 0.255, xend = 0.292, y = 0.5, yend = 0.5,
-           colour = COL_BREADTH, linewidth = 0.75) +
+           colour = COL_DIR_LOWER, linewidth = 0.75) +
   annotate("point", x = 0.292, y = 0.5, shape = 23, size = 1.65, stroke = 0.65,
-           fill = "white", colour = COL_BREADTH) +
+           fill = "white", colour = COL_DIR_LOWER) +
   annotate("text", x = 0.310, y = 0.5, hjust = 0, vjust = 0.5,
            label = sprintf("BiLSTM \u2264 MGL (%d/%d)", n_lower_tot, nrow(orth)),
-           size = 7.2 / .pt, colour = COL_BREADTH, family = "Helvetica") +
-  # Item 3: BiLSTM > MGL (burnt-orange segment + open diamond)
+           size = 7.2 / .pt, colour = COL_DIR_LOWER, family = "Helvetica") +
+  # Item 3: BiLSTM > MGL (plum segment + open diamond)
   annotate("segment", x = 0.615, xend = 0.652, y = 0.5, yend = 0.5,
-           colour = COL_IRREG, linewidth = 0.75) +
+           colour = COL_DIR_HIGHER, linewidth = 0.75) +
   annotate("point", x = 0.652, y = 0.5, shape = 23, size = 1.65, stroke = 0.65,
-           fill = "white", colour = COL_IRREG) +
+           fill = "white", colour = COL_DIR_HIGHER) +
   annotate("text", x = 0.670, y = 0.5, hjust = 0, vjust = 0.5,
            label = sprintf("BiLSTM > MGL (%d/%d)", n_higher_tot, nrow(orth)),
-           size = 7.2 / .pt, colour = COL_IRREG_TXT, family = "Helvetica") +
+           size = 7.2 / .pt, colour = COL_DIR_HIGHER, family = "Helvetica") +
   coord_cartesian(xlim = c(0, 1), ylim = c(0, 1), expand = FALSE) +
   theme_void() +
   theme(

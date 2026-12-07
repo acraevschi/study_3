@@ -348,23 +348,54 @@ grp_levels <- c("Low f3", "High f3")
 pts_all$adm_grp <- factor(pts_all$adm_grp, levels = grp_levels)
 cur_all$adm_grp <- factor(cur_all$adm_grp, levels = grp_levels)
 
+# Slight horizontal dodge on empirical quintile points & distinct dual-stroke rendering
+# so coinciding High-f3 and Low-f3 trajectories are unmistakably two overlaid lines.
+pts_all$x_plot <- pts_all$z_freq_within + ifelse(pts_all$adm_grp == "Low f3", -0.045, 0.045)
+cur_high <- subset(cur_all, adm_grp == "High f3")
+cur_low  <- subset(cur_all, adm_grp == "Low f3")
+
 pB1 <- ggplot() +
   geom_hline(yintercept = 0, colour = GRID_WARM, linewidth = 0.4) +
-  geom_ribbon(data = cur_all, aes(x = z, ymin = lo95, ymax = hi95, fill = adm_grp),
-              alpha = 0.15, colour = NA) +
-  geom_line(data = cur_all, aes(x = z, y = mean, colour = adm_grp, linetype = adm_grp),
-            linewidth = 0.78) +
+  geom_ribbon(data = cur_high, aes(x = z, ymin = lo95, ymax = hi95, fill = adm_grp),
+              alpha = 0.14, colour = NA, show.legend = FALSE) +
+  geom_ribbon(data = cur_low, aes(x = z, ymin = lo95, ymax = hi95, fill = adm_grp),
+              alpha = 0.10, colour = NA, show.legend = FALSE) +
+  geom_line(data = cur_high, aes(x = z, y = mean, colour = adm_grp, linetype = adm_grp),
+            linewidth = 1.35, alpha = 0.55) +
+  geom_line(data = cur_low, aes(x = z, y = mean, colour = adm_grp, linetype = adm_grp),
+            linewidth = 0.78, alpha = 0.95) +
   geom_errorbar(data = pts_all,
-                aes(x = z_freq_within, ymin = dh_bits - se, ymax = dh_bits + se, colour = adm_grp),
-                width = 0, linewidth = 0.4, alpha = 0.75) +
+                aes(x = x_plot, ymin = dh_bits - se, ymax = dh_bits + se, colour = adm_grp),
+                width = 0, linewidth = 0.42, alpha = 0.80, show.legend = FALSE) +
   geom_point(data = pts_all,
-             aes(x = z_freq_within, y = dh_bits, colour = adm_grp, shape = adm_grp),
-             size = 1.7, fill = "white") +
+             aes(x = x_plot, y = dh_bits, colour = adm_grp, shape = adm_grp),
+             size = 1.75, fill = "white", stroke = 0.65) +
   facet_wrap(~pos, ncol = 1) +
-  scale_colour_manual(values = c("Low f3" = COL_ADM_LOW, "High f3" = COL_ADM_HIGH), name = NULL) +
-  scale_fill_manual(values = c("Low f3" = COL_ADM_LOW, "High f3" = COL_ADM_HIGH), name = NULL) +
-  scale_shape_manual(values = c("Low f3" = 21, "High f3" = 16), name = NULL) +
-  scale_linetype_manual(values = c("Low f3" = "dashed", "High f3" = "solid"), name = NULL) +
+  scale_colour_manual(
+    values = c("Low f3" = COL_ADM_LOW, "High f3" = COL_ADM_HIGH),
+    breaks = grp_levels,
+    labels = c(expression("Low " * italic(f)[3]), expression("High " * italic(f)[3])),
+    name = NULL,
+    guide = guide_legend(override.aes = list(
+      shape    = c(21, 16),
+      linetype = c("dashed", "solid"),
+      fill     = c("white", COL_ADM_HIGH),
+      alpha    = c(0.95, 0.85),
+      linewidth = c(0.75, 0.90)
+    ))
+  ) +
+  scale_fill_manual(
+    values = c("Low f3" = COL_ADM_LOW, "High f3" = COL_ADM_HIGH),
+    guide = "none"
+  ) +
+  scale_shape_manual(
+    values = c("Low f3" = 21, "High f3" = 16),
+    guide = "none"
+  ) +
+  scale_linetype_manual(
+    values = c("Low f3" = "dashed", "High f3" = "solid"),
+    guide = "none"
+  ) +
   scale_x_continuous(breaks = c(-1, 0, 1, 2)) +
   scale_y_continuous(breaks = c(-0.2, 0.0, 0.2, 0.4)) +
   coord_cartesian(ylim = c(-0.30, 0.42)) +
@@ -427,7 +458,7 @@ pB2 <- ggplot() +
   scale_y_continuous(breaks = NULL) +
   coord_cartesian(xlim = c(-0.17, 0.17), ylim = c(-0.12, 2.58)) +
   labs(
-    title = "c   Cross-family f3 \u00d7 Frequency (ROPE \u00b10.15)",
+    title = expression(bold("c   Cross-family ") * bolditalic(f)[bold("3")] * bold(" \u00d7 Frequency (ROPE \u00b10.15)")),
     x = expression("Interaction " * italic(b)[int] * " (SD)"),
     y = NULL
   ) +

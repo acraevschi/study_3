@@ -36,6 +36,13 @@ COL_ADM_HIGH   <- "#1e293b" # Deep charcoal ink (High-admixture stratum)
 COL_ADM_LOW    <- "#76746e" # Muted warm grey (Low-admixture stratum)
 COL_REF        <- "#4d4c48" # Neutral dark grey reference
 
+# Non-Track-1 Learner & Direction Accents (reusing Track 2 slate & plum neutrals;
+# both WCAG >7:1 on white and CVD-safe, keeping COL_BREADTH #1c5cab & COL_IRREG #d95f26
+# strictly reserved for Track 1 Grambank constructs).
+COL_LSTM       <- COL_REGIME_TF  # #6d3b7e Muted plum (Neural BiLSTM learner)
+COL_DIR_LOWER  <- COL_REGIME_480 # #334155 Dark slate (BiLSTM <= MGL direction)
+COL_DIR_HIGHER <- COL_REGIME_TF  # #6d3b7e Muted plum (BiLSTM > MGL direction)
+
 SEQ_ENTROPY <- c("#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b")
 SEQ_F3      <- SEQ_ENTROPY
 

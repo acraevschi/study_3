@@ -47,7 +47,7 @@ pA <- ggplot(m_mal_orth, aes(x = h_tree_bits_mgl, y = h_tree_bits_mal, colour = 
   geom_abline(intercept = 0, slope = 1, linetype = "dashed", colour = GREY_MID, linewidth = 0.45) +
   geom_point(size = 1.85, alpha = 0.90) +
   annotate("text", x = 0.10, y = 7.10, hjust = 0, vjust = 1,
-           label = sprintf("n = %d orth (r = %.3f)\nall %d: r = %.3f",
+           label = sprintf("Plotted: %d orth. units (r = %.3f)\nAll %d (+4 IPA, not shown): r = %.3f",
                            n_mal_orth, r_mal_orth, n_mal_all, r_mal_all),
            size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.15, family = "Helvetica") +
   scale_colour_manual(values = setNames(c(COL_VERB, COL_NOUN), mal_levels), name = NULL) +
@@ -187,12 +187,16 @@ stat_rows <- lapply(mod_levels, function(m) {
 })
 dfC_stats <- do.call(rbind, stat_rows)
 
-# Points long table so Representation (Orthography vs Gold phonemic IPA) gets a clean shape legend
+# Points long table: double-encode POS by shape (Verbs circle 21/16, Nouns triangle 24/17)
+# and Representation by fill (Orthography white-filled, Gold phonemic IPA POS-filled),
+# eliminating any 21/23 collision with Figs 7-10 (MGL/BiLSTM).
 ptsC <- rbind(
-  transform(dfC, rep_lbl = "Orthography",       x_val = h_orth, pt_fill = "white"),
-  transform(dfC, rep_lbl = "Gold phonemic IPA", x_val = h_phon, pt_fill = pos_col)
+  transform(dfC, rep_lbl = "Orthography (open)", x_val = h_orth, pt_fill = "white",
+            pt_shape = ifelse(pos == "N", 24L, 21L)),
+  transform(dfC, rep_lbl = "Gold IPA (filled)",  x_val = h_phon, pt_fill = pos_col,
+            pt_shape = ifelse(pos == "N", 17L, 16L))
 )
-rep_levels <- c("Orthography", "Gold phonemic IPA")
+rep_levels <- c("Orthography (open)", "Gold IPA (filled)")
 ptsC$rep_lbl <- factor(ptsC$rep_lbl, levels = rep_levels)
 
 # Row shading table (replicated per facet cleanly via geom_rect)
@@ -216,7 +220,7 @@ callouts <- merge(
     glottocode = c("russ1263", "esto1258", "stan1293"),
     pos        = c("N",        "N",        "V"),
     note       = c("vowel red.", "Q2/Q3",  "opaque spell."),
-    x_pos      = c(0.90,       1.43,       1.94),
+    x_pos      = c(0.90,       1.43,       1.92),
     hjust      = c(1.00,       0.00,       0.00),
     txt_col    = c(COL_NOUN_TXT, COL_NOUN_TXT, COL_VERB),
     stringsAsFactors = FALSE
@@ -226,45 +230,46 @@ callouts <- merge(
 
 pC <- ggplot(dfC) +
   geom_rect(data = row_bands,
-            aes(xmin = -0.05, xmax = 2.68, ymin = row_y - 0.45, ymax = row_y + 0.45),
+            aes(xmin = -0.05, xmax = 2.82, ymin = row_y - 0.45, ymax = row_y + 0.45),
             fill = "#f8f7f4", colour = NA, inherit.aes = FALSE) +
-  geom_segment(aes(x = 0, xend = 2.62, y = row_y, yend = row_y),
+  geom_segment(aes(x = 0, xend = 2.75, y = row_y, yend = row_y),
                colour = GRID_MAJ, linewidth = 0.25) +
   geom_segment(data = grid_x_c,
                aes(x = x, xend = x, y = y_bot, yend = y_top),
                colour = GRID_WARM, linewidth = 0.30, inherit.aes = FALSE) +
-  annotate("segment", x = -0.05, xend = 2.68, y = y_div, yend = y_div,
+  annotate("segment", x = -0.05, xend = 2.82, y = y_div, yend = y_div,
            colour = GREY_LT, linetype = "dashed", linewidth = 0.35) +
   geom_segment(aes(x = h_orth, xend = h_phon, y = row_y, yend = row_y, colour = pos_lbl),
                linewidth = 0.85, alpha = 0.90) +
   geom_point(data = ptsC,
-             aes(x = x_val, y = row_y, shape = rep_lbl, colour = pos_lbl, fill = pt_fill),
+             aes(x = x_val, y = row_y, shape = pt_shape, colour = pos_lbl, fill = pt_fill, alpha = rep_lbl),
              size = 2.05, stroke = 0.72) +
   geom_text(data = callouts,
             aes(x = x_pos, y = row_y, label = note, hjust = hjust),
             colour = callouts$txt_col, size = 7.0 / .pt, family = "Helvetica",
             inherit.aes = FALSE) +
   geom_text(data = dfC_stats,
-            aes(x = 2.60, y = 1.0, label = label),
+            aes(x = 2.74, y = 1.0, label = label),
             hjust = 1, vjust = 0.42, size = 7.0 / .pt, colour = INK_BODY,
             family = "Helvetica", inherit.aes = FALSE) +
   facet_wrap(~ model, ncol = 2) +
   scale_colour_manual(
     values = setNames(c(COL_NOUN, COL_VERB), pos_levels),
     name = NULL,
-    guide = guide_legend(order = 2, override.aes = list(shape = 15, size = 2.2, fill = NA, linewidth = 0))
+    guide = guide_legend(order = 2, override.aes = list(shape = c(17, 16), size = 2.2, fill = NA, linewidth = 0, alpha = 1))
   ) +
-  scale_shape_manual(
-    values = setNames(c(21, 23), rep_levels),
+  scale_alpha_manual(
+    values = setNames(c(1, 1), rep_levels),
     name = NULL,
-    guide = guide_legend(order = 1, override.aes = list(fill = c("white", INK_BODY), colour = INK_BODY, size = 2.2))
+    guide = guide_legend(order = 1, override.aes = list(shape = c(21, 16), fill = c("white", INK_BODY), colour = INK_BODY, size = 2.2))
   ) +
+  scale_shape_identity() +
   scale_fill_identity() +
   scale_x_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0, 2.5),
                      labels = c("0", "0.5", "1.0", "1.5", "2.0", "2.5"),
                      expand = c(0, 0)) +
   scale_y_continuous(breaks = y_ticks, labels = y_labs, expand = c(0, 0)) +
-  coord_cartesian(xlim = c(-0.05, 2.68), ylim = c(y_bot, y_top)) +
+  coord_cartesian(xlim = c(-0.05, 2.82), ylim = c(y_bot, y_top)) +
   labs(
     title = sprintf("c   Orthography vs. Gold IPA across paired units (n = %d)", n_pairs),
     x = expression("Conditional paradigm entropy " * italic(H)[tree] * " (bits)"),

@@ -149,10 +149,10 @@ ccc_h_orth <- lins_ccc(orth$h_tree_mgl, orth$h_tree_lstm)
 a_spec <- data.frame(
   unit_id = c("icel1247_N_orth", "kare1335_V_orth", "lith1251_V_orth",
               "taga1270_V_orth", "gulf1241_V_orth", "mode1248_N_orth", "moks1248_V_orth"),
-  lx     = c(1.25, 0.02, -0.08, 5.22, 3.45, 5.58, 6.98),
-  ly     = c(3.85, 3.05,  2.28, 3.65, 1.94, 1.50, 3.12),
-  hjust  = c(0.50, 0.00,  0.00, 0.45, 0.00, 0.00, 0.88),
-  sy_off = c(-0.20, -0.20, -0.20, -0.20, 0.20, 0.20, -0.20),
+  lx     = c( 1.32, 0.52, -0.05, 5.28, 4.35, 5.58, 7.28),
+  ly     = c( 3.08, 3.60,  4.38, 4.35, 3.65, 1.38, 3.15),
+  hjust  = c( 0.00, 0.00,  0.00, 0.00, 0.00, 0.00, 1.00),
+  sy_off = c(-0.18, -0.18, -0.18, -0.18, -0.18, 0.18, -0.18),
   stringsAsFactors = FALSE
 )
 a_labs <- merge(orth, a_spec, by = "unit_id")
@@ -240,111 +240,114 @@ pB <- ggplot(orth, aes(x = acc_tree_mgl, y = acc_tree_lstm, colour = cat_lbl, sh
   ) +
   theme_track2()
 
-# --- Panel C: Predictability across principal-part conditioning budgets (n = 94 orth) ---
+# --- Panel C: Delta H = H_BiLSTM - H_MGL across conditioning budgets (n = 94 orth) ---
 mgl_u_tr <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform120.csv"), stringsAsFactors = FALSE)
 neu_u_tr <- read.csv(file.path(root_dir, "analyses/paradigm/results/neural/unit_outcomes_uniform120.csv"), stringsAsFactors = FALSE)
 uk <- merge(
-  mgl_u_tr[, c("unit_id", "h_k1_bits", "acc_k1_mean", "h_k3_bits", "acc_k3_mean", "h_tree_bits", "acc_tree_mean")],
-  neu_u_tr[, c("unit_id", "h_k1_bits", "acc_k1_mean", "h_k3_bits", "acc_k3_mean", "h_tree_bits", "acc_tree_mean")],
+  mgl_u_tr[, c("unit_id", "h_k1_bits", "h_k3_bits", "h_tree_bits")],
+  neu_u_tr[, c("unit_id", "h_k1_bits", "h_k3_bits", "h_tree_bits")],
   by = "unit_id",
   suffixes = c("_mgl", "_lstm")
 )
-uk <- uk[uk$unit_id %in% orth$unit_id, , drop = FALSE]
+uk <- merge(uk, orth[, c("unit_id", "pos", "cat_lbl")], by = "unit_id")
 stopifnot(nrow(uk) == n_orth)
 
 reg_defs <- list(
-  list(idx = 1, label = "k = 1\n(1 base)",  acc_col = "acc_k1_mean",   h_col = "h_k1_bits"),
-  list(idx = 2, label = "k = 3\n(3 bases)", acc_col = "acc_k3_mean",   h_col = "h_k3_bits"),
-  list(idx = 3, label = "Full tree",        acc_col = "acc_tree_mean", h_col = "h_tree_bits")
+  list(idx = 1, label = "k = 1\n(1 base)",  h_col = "h_k1_bits"),
+  list(idx = 2, label = "k = 3\n(3 bases)", h_col = "h_k3_bits"),
+  list(idx = 3, label = "Full tree",        h_col = "h_tree_bits")
 )
 
-set.seed(2026)
-pts_c <- do.call(rbind, lapply(reg_defs, function(rg) {
-  a_mgl  <- uk[[paste0(rg$acc_col, "_mgl")]]
-  a_lstm <- uk[[paste0(rg$acc_col, "_lstm")]]
-  n_u <- length(a_mgl)
-  rbind(
-    data.frame(reg_idx = rg$idx, model = "Vowel-tier MGL",
-               x = rg$idx - 0.13 + runif(n_u, -0.045, 0.045), acc = a_mgl, stringsAsFactors = FALSE),
-    data.frame(reg_idx = rg$idx, model = "Neural BiLSTM",
-               x = rg$idx + 0.13 + runif(n_u, -0.045, 0.045), acc = a_lstm, stringsAsFactors = FALSE)
-  )
-}))
-pts_c$model <- factor(pts_c$model, levels = c("Vowel-tier MGL", "Neural BiLSTM"))
-
-sum_c <- do.call(rbind, lapply(reg_defs, function(rg) {
-  a_mgl  <- uk[[paste0(rg$acc_col, "_mgl")]]
-  a_lstm <- uk[[paste0(rg$acc_col, "_lstm")]]
-  h_mgl  <- uk[[paste0(rg$h_col, "_mgl")]]
-  h_lstm <- uk[[paste0(rg$h_col, "_lstm")]]
-  rbind(
-    data.frame(reg_idx = rg$idx, model = "Vowel-tier MGL", x = rg$idx - 0.13,
-               q25 = unname(quantile(a_mgl, 0.25)), med = median(a_mgl), q75 = unname(quantile(a_mgl, 0.75)),
-               med_h = median(h_mgl), stringsAsFactors = FALSE),
-    data.frame(reg_idx = rg$idx, model = "Neural BiLSTM", x = rg$idx + 0.13,
-               q25 = unname(quantile(a_lstm, 0.25)), med = median(a_lstm), q75 = unname(quantile(a_lstm, 0.75)),
-               med_h = median(h_lstm), stringsAsFactors = FALSE)
-  )
-}))
-sum_c$model <- factor(sum_c$model, levels = c("Vowel-tier MGL", "Neural BiLSTM"))
-
-cor_c <- do.call(rbind, lapply(reg_defs, function(rg) {
-  a_mgl  <- uk[[paste0(rg$acc_col, "_mgl")]]
-  a_lstm <- uk[[paste0(rg$acc_col, "_lstm")]]
+traj_c <- do.call(rbind, lapply(reg_defs, function(rg) {
+  dh <- uk[[paste0(rg$h_col, "_lstm")]] - uk[[paste0(rg$h_col, "_mgl")]]
   data.frame(
+    unit_id = uk$unit_id,
+    pos     = uk$pos,
+    cat_lbl = uk$cat_lbl,
     reg_idx = rg$idx,
-    lbl = sprintf("r = %.2f\n\u03c1 = %.2f",
-                  cor(a_mgl, a_lstm),
-                  cor(a_mgl, a_lstm, method = "spearman")),
+    dh      = dh,
     stringsAsFactors = FALSE
   )
 }))
 
-h_mgl_s  <- subset(sum_c, model == "Vowel-tier MGL")
-h_lstm_s <- subset(sum_c, model == "Neural BiLSTM")
-h_note <- sprintf("Median H (bits), k=1 / k=3 / Tree:\nMGL: %.2f / %.2f / %.2f | BiLSTM: %.2f / %.2f / %.2f",
-                  h_mgl_s$med_h[1], h_mgl_s$med_h[2], h_mgl_s$med_h[3],
-                  h_lstm_s$med_h[1], h_lstm_s$med_h[2], h_lstm_s$med_h[3])
+sum_c <- do.call(rbind, lapply(reg_defs, function(rg) {
+  sub_r <- traj_c[traj_c$reg_idx == rg$idx, , drop = FALSE]
+  do.call(rbind, lapply(cat_levels, function(cl) {
+    vals <- sub_r$dh[sub_r$cat_lbl == cl]
+    x_off <- if (cl == lbl_v) -0.08 else 0.08
+    data.frame(
+      reg_idx = rg$idx,
+      x       = rg$idx + x_off,
+      cat_lbl = cl,
+      q25     = unname(quantile(vals, 0.25)),
+      med     = median(vals),
+      q75     = unname(quantile(vals, 0.75)),
+      stringsAsFactors = FALSE
+    )
+  }))
+}))
+sum_c$cat_lbl <- factor(sum_c$cat_lbl, levels = cat_levels)
+
+ov_c <- do.call(rbind, lapply(reg_defs, function(rg) {
+  vals <- traj_c$dh[traj_c$reg_idx == rg$idx]
+  data.frame(
+    reg_idx = rg$idx,
+    med     = median(vals),
+    pct_lt0 = 100 * mean(vals < 0),
+    stringsAsFactors = FALSE
+  )
+}))
+
+dh_note <- sprintf(
+  "Overall med: %.2f / %.2f / %.2f bits\nUnits < 0: %.0f%% / %.0f%% / %.0f%%",
+  ov_c$med[1], ov_c$med[2], ov_c$med[3],
+  ov_c$pct_lt0[1], ov_c$pct_lt0[2], ov_c$pct_lt0[3]
+)
+
+signed_sqrt_trans <- scales::trans_new(
+  name      = "signed_sqrt",
+  transform = function(x) sign(x) * sqrt(abs(x)),
+  inverse   = function(x) sign(x) * (x^2)
+)
 
 pC <- ggplot() +
-  geom_point(data = pts_c,
-             aes(x = x, y = acc, colour = model),
-             shape = 16, size = 1.05, alpha = 0.22, show.legend = FALSE) +
-  geom_line(data = sum_c,
-            aes(x = x, y = med, group = model, colour = model, linetype = model),
-            linewidth = 0.65) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = INK_BODY, linewidth = 0.45) +
+  geom_line(data = traj_c,
+            aes(x = reg_idx, y = dh, group = unit_id),
+            colour = GREY_LT, alpha = 0.28, linewidth = 0.30, show.legend = FALSE) +
   geom_segment(data = sum_c,
-               aes(x = x, xend = x, y = q25, yend = q75, colour = model),
-               linewidth = 1.15, show.legend = FALSE) +
+               aes(x = x, xend = x, y = q25, yend = q75, colour = cat_lbl),
+               linewidth = 1.30, alpha = 0.40, show.legend = FALSE) +
+  geom_line(data = sum_c,
+            aes(x = x, y = med, group = cat_lbl, colour = cat_lbl, linetype = cat_lbl),
+            linewidth = 0.85) +
   geom_point(data = sum_c,
-             aes(x = x, y = med, colour = model, shape = model, fill = model),
-             size = 2.05, stroke = 0.70) +
-  geom_text(data = cor_c,
-            aes(x = reg_idx, y = 1.035, label = lbl),
-            vjust = 0, size = 7.0 / .pt, colour = INK2, lineheight = 1.04, family = "Helvetica") +
-  annotate("text", x = 3.45, y = 0.25, hjust = 1, vjust = 0,
-           label = h_note, size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.12, family = "Helvetica") +
-  scale_colour_manual(values = c("Vowel-tier MGL" = INK, "Neural BiLSTM" = COL_BREADTH), name = NULL) +
-  scale_fill_manual(values = c("Vowel-tier MGL" = INK, "Neural BiLSTM" = "white"), name = NULL) +
-  scale_shape_manual(values = c("Vowel-tier MGL" = 21, "Neural BiLSTM" = 23), name = NULL) +
-  scale_linetype_manual(values = c("Vowel-tier MGL" = "solid", "Neural BiLSTM" = "dashed"), name = NULL) +
+             aes(x = x, y = med, colour = cat_lbl, shape = cat_lbl),
+             size = 2.15) +
+  annotate("text", x = 0.60, y = 2.85, hjust = 0, vjust = 1,
+           label = dh_note, size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.14, family = "Helvetica") +
+  scale_colour_manual(values = setNames(c(COL_VERB, COL_NOUN), cat_levels), name = NULL) +
+  scale_shape_manual(values = setNames(c(16, 17), cat_levels), name = NULL) +
+  scale_linetype_manual(values = setNames(c("solid", "dashed"), cat_levels), name = NULL) +
   scale_x_continuous(breaks = c(1, 2, 3),
                      labels = vapply(reg_defs, function(z) z$label, character(1))) +
-  scale_y_continuous(breaks = c(0.4, 0.6, 0.8, 1.0), labels = c("0.4", "0.6", "0.8", "1.0")) +
-  coord_cartesian(xlim = c(0.55, 3.45), ylim = c(0.24, 1.18)) +
+  scale_y_continuous(trans = signed_sqrt_trans,
+                     breaks = c(-12, -4, -1, 0, 1),
+                     labels = c("-12", "-4", "-1", "0", "+1")) +
+  coord_cartesian(xlim = c(0.55, 3.45), ylim = c(-15.5, 3.0)) +
   labs(
-    title = "c   Predictability by conditioning budget",
+    title = "c   BiLSTM advantage collapses across budgets",
     x = "Diagnostic paradigm cells conditioned on",
-    y = "Exact-match accuracy"
+    y = expression(Delta * italic(H) * " = " * italic(H)[BiLSTM] - italic(H)[MGL] * " (bits, signed sqrt)")
   ) +
   theme_track2() +
   theme(
     panel.grid.major.x = element_blank(),
     axis.text.x = element_text(lineheight = 0.95, margin = margin(t = 2)),
     axis.title.x = element_text(margin = margin(t = 8)),
-    legend.position = c(0.75, 0.30),
+    legend.position = c(0.79, 0.16),
     legend.background = element_rect(fill = "white", colour = NA),
-    legend.key.height = unit(8.0, "pt"),
+    legend.key.height = unit(8.5, "pt"),
     legend.key.width  = unit(12, "pt"),
     legend.text = element_text(size = 7.0, colour = INK_BODY)
   )
@@ -398,7 +401,8 @@ pD <- ggplot(orth, aes(x = lemma_pearson_r, y = y_jit, colour = cat_lbl, shape =
                colour = grp_sum$col, linewidth = 1.20, inherit.aes = FALSE) +
   geom_point(data = grp_sum,
              aes(x = med, y = y_num + 0.26),
-             shape = 23, size = 2.05, stroke = 0.75, colour = grp_sum$col, fill = "white",
+             shape = ifelse(grp_sum$d_grp == lbl_v, 21, 24), size = 2.05, stroke = 0.75,
+             colour = grp_sum$col, fill = "white",
              inherit.aes = FALSE) +
   geom_text(data = grp_sum,
             aes(x = med, y = y_num + 0.44, label = sprintf("%.2f", med)),
@@ -417,7 +421,7 @@ pD <- ggplot(orth, aes(x = lemma_pearson_r, y = y_jit, colour = cat_lbl, shape =
   scale_y_continuous(breaks = row_centers, labels = y_labels_short) +
   coord_cartesian(xlim = c(-0.12, 1.05), ylim = c(0.18, 3.60)) +
   labs(
-    title = sprintf("d   Within-unit lemma concordance (%s)", tot_lem),
+    title = sprintf("d   Within-unit lemma concordance (%s lemmas)", tot_lem),
     x = expression("Within-unit lemma Pearson " * italic(r) * " (" * italic(H)[tree] * ")"),
     y = NULL
   ) +

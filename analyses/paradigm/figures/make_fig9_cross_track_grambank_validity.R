@@ -65,9 +65,9 @@ df_a$pos <- factor(df_a$pos, levels = c("Verbs", "Nouns"))
 pA <- ggplot(df_a, aes(x = x, y = y, colour = pos, fill = pos, shape = pos, linetype = pos)) +
   geom_smooth(method = "lm", formula = y ~ x, alpha = 0.14, linewidth = 0.65) +
   geom_point(size = 1.65, alpha = 0.85) +
-  annotate("rect", xmin = 2.00, xmax = 5.72, ymin = -0.26, ymax = 0.04,
+  annotate("rect", xmin = 2.12, xmax = 5.72, ymin = 0.04, ymax = 0.28,
            fill = "white", colour = NA) +
-  annotate("text", x = 5.65, y = -0.23, hjust = 1, vjust = 0,
+  annotate("text", x = 5.65, y = 0.06, hjust = 1, vjust = 0,
            label = sprintf("N (n=%d): r=%.2f, \u03c1=%.2f, PGLS \u03b2=%.2f\nV (n=%d): r=%.2f, \u03c1=%.2f, PGLS \u03b2=%.2f",
                            row_nb$n_overlap, row_nb$pearson_r, row_nb$spearman_rho, row_nb$pgls_std_beta,
                            row_vb$n_overlap, row_vb$pearson_r, row_vb$spearman_rho, row_vb$pgls_std_beta),
@@ -78,10 +78,10 @@ pA <- ggplot(df_a, aes(x = x, y = y, colour = pos, fill = pos, shape = pos, line
   scale_linetype_manual(values = c("Verbs" = "solid", "Nouns" = "dashed"), name = NULL) +
   scale_x_continuous(breaks = c(1, 2, 3, 4, 5)) +
   scale_y_continuous(breaks = c(0, 0.5, 1.0), labels = c("0", "0.5", "1")) +
-  coord_cartesian(xlim = c(0.55, 5.75), ylim = c(-0.27, 1.16)) +
+  coord_cartesian(xlim = c(0.55, 5.75), ylim = c(-0.04, 1.10)) +
   labs(
     title = "a   e-complexity vs. Grambank breadth",
-    x = expression("Log distinct paradigm cells (" * log * " |" * italic(C) * "|)"),
+    x = expression("Log distinct paradigm cells (log " * group("|", italic(C), "|") * ")"),
     y = "Track-1 breadth"
   ) +
   theme_track2() +
@@ -122,7 +122,7 @@ for (i in seq_len(nrow(dom_specs))) {
       domain  = lbl,
       dom_idx = idx,
       pos     = pos_nm,
-      y_e     = idx + y_sgn * 0.24,
+      y_e     = idx + y_sgn * 0.31,
       y_i     = idx + y_sgn * 0.08,
       n       = nrow(mm),
       r_logc  = cor(mm$log_C, mm[[cc]]),
@@ -147,50 +147,51 @@ pB <- ggplot(df_b) +
   geom_segment(aes(x = r_mgl, xend = r_lstm, y = y_i, yend = y_i, colour = pos),
                linewidth = 0.68, show.legend = FALSE) +
   geom_point(aes(x = r_mgl, y = y_i, colour = pos, fill = pos),
-             shape = 21, size = 2.00, stroke = 0.55, show.legend = FALSE) +
+             shape = 21, size = 1.75, stroke = 0.55, show.legend = FALSE) +
   geom_point(aes(x = r_lstm, y = y_i, colour = pos),
-             shape = 23, size = 1.90, stroke = 0.70, fill = "white", show.legend = FALSE) +
+             shape = 23, size = 1.65, stroke = 0.70, fill = "white", show.legend = FALSE) +
   # e-complexity (log |C|) on distinct outer sub-track
   geom_point(aes(x = r_logc, y = y_e, colour = pos),
-             shape = 15, size = 1.85, show.legend = FALSE) +
+             shape = 15, size = 1.60, show.legend = FALSE) +
   # Clean two-column key strip above the 5 domains
   annotate("rect", xmin = -0.68, xmax = 0.82, ymin = 5.45, ymax = 6.26,
            fill = "white", colour = NA) +
-  annotate("segment", x = -0.66, xend = 0.80, y = 5.45, yend = 5.45,
+  annotate("segment", x = -0.72, xend = 0.94, y = 5.45, yend = 5.45,
            colour = GRID_WARM, linewidth = 0.35) +
   # Row 1: e-complexity (left) + Verbs POS (right, column-aligned)
-  annotate("text", x = -0.66, y = 6.02, hjust = 0, vjust = 0.5,
+  annotate("text", x = -0.72, y = 6.02, hjust = 0, vjust = 0.5,
            label = "e-complexity:", size = 7.0 / .pt, fontface = "bold",
            colour = INK_BODY, family = "Helvetica") +
-  annotate("point", x = -0.20, y = 6.02, shape = 15, size = 1.85, colour = INK_BODY) +
-  annotate("text", x = -0.15, y = 6.02, hjust = 0, vjust = 0.5,
-           label = "log |C|", size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
-  annotate("segment", x = 0.36, xend = 0.45, y = 6.02, yend = 6.02,
+  annotate("point", x = -0.18, y = 6.02, shape = 15, size = 1.80, colour = INK_BODY) +
+  annotate("text", x = -0.13, y = 6.02, hjust = 0, vjust = 0.5,
+           label = "log~group('|', italic(C), '|')", parse = TRUE,
+           size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
+  annotate("segment", x = 0.44, xend = 0.52, y = 6.02, yend = 6.02,
            colour = COL_VERB, linewidth = 1.8) +
-  annotate("text", x = 0.48, y = 6.02, hjust = 0, vjust = 0.5,
+  annotate("text", x = 0.55, y = 6.02, hjust = 0, vjust = 0.5,
            label = "Verbs (upper)", size = 7.0 / .pt, colour = COL_VERB, family = "Helvetica") +
   # Row 2: i-complexity (left) + Nouns POS (right, column-aligned)
-  annotate("text", x = -0.66, y = 5.67, hjust = 0, vjust = 0.5,
+  annotate("text", x = -0.72, y = 5.67, hjust = 0, vjust = 0.5,
            label = "i-complexity:", size = 7.0 / .pt, fontface = "bold",
            colour = INK_BODY, family = "Helvetica") +
-  annotate("point", x = -0.20, y = 5.67, shape = 21, size = 1.95, stroke = 0.55,
+  annotate("point", x = -0.18, y = 5.67, shape = 21, size = 1.90, stroke = 0.55,
            fill = INK_BODY, colour = INK_BODY) +
-  annotate("text", x = -0.15, y = 5.67, hjust = 0, vjust = 0.5,
+  annotate("text", x = -0.13, y = 5.67, hjust = 0, vjust = 0.5,
            label = "MGL", size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
-  annotate("point", x = 0.05, y = 5.67, shape = 23, size = 1.85, stroke = 0.70,
+  annotate("point", x = 0.08, y = 5.67, shape = 23, size = 1.80, stroke = 0.70,
            fill = "white", colour = INK_BODY) +
-  annotate("text", x = 0.10, y = 5.67, hjust = 0, vjust = 0.5,
+  annotate("text", x = 0.13, y = 5.67, hjust = 0, vjust = 0.5,
            label = "BiLSTM", size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
-  annotate("segment", x = 0.36, xend = 0.45, y = 5.67, yend = 5.67,
+  annotate("segment", x = 0.44, xend = 0.52, y = 5.67, yend = 5.67,
            colour = COL_NOUN, linewidth = 1.8) +
-  annotate("text", x = 0.48, y = 5.67, hjust = 0, vjust = 0.5,
+  annotate("text", x = 0.55, y = 5.67, hjust = 0, vjust = 0.5,
            label = "Nouns (lower)", size = 7.0 / .pt, colour = COL_NOUN_TXT, family = "Helvetica") +
   scale_colour_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), name = NULL) +
   scale_fill_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), name = NULL) +
-  scale_x_continuous(breaks = c(-0.5, -0.25, 0, 0.25, 0.5),
-                     labels = c("-0.5", "-0.25", "0", "0.25", "0.5")) +
+  scale_x_continuous(breaks = c(-0.6, -0.3, 0, 0.3, 0.6),
+                     labels = c("-0.6", "-0.3", "0", "0.3", "0.6")) +
   scale_y_continuous(breaks = dom_specs$idx, labels = dom_specs$label, expand = c(0, 0)) +
-  coord_cartesian(xlim = c(-0.68, 0.84), ylim = c(0.48, 6.24)) +
+  coord_cartesian(xlim = c(-0.74, 0.98), ylim = c(0.48, 6.24)) +
   labs(
     title = "b   5-domain latent profile: e- vs. i-complexity",
     x = expression("Correlation " * italic(r) * " with Grambank latent " * theta),
@@ -222,8 +223,7 @@ m_eap_ni <- m_eap_ni[is.finite(m_eap_ni$h_tree_mgl) &
                      is.finite(m_eap_ni$theta_n_irreg_eap), , drop = FALSE]
 
 build_irreg_panel <- function(x_col, panel_title, x_lab, y_lab, x_breaks, x_lim,
-                              stat_rect, stat_x, stat_y, lab_spec,
-                              ct_check_comp = NULL) {
+                              lab_spec, ct_check_comp = NULL) {
   r_obs    <- cor(d_nirr[[x_col]], d_nirr$n_irreg_prop)
   rho_obs  <- suppressWarnings(cor(d_nirr[[x_col]], d_nirr$n_irreg_prop, method = "spearman"))
   beta_pgl <- run_pgls_brownian(d_nirr, x_col, "n_irreg_prop", tr_n)
@@ -255,28 +255,27 @@ build_irreg_panel <- function(x_col, panel_title, x_lab, y_lab, x_breaks, x_lim,
     geom_text(data = lab_df,
               aes(x = lx, y = ly, label = short, hjust = hjust),
               size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica", inherit.aes = FALSE) +
-    annotate("rect", xmin = stat_rect[1], xmax = stat_rect[2],
-             ymin = stat_rect[3], ymax = stat_rect[4],
-             fill = "white", colour = NA) +
-    annotate("text", x = stat_x, y = stat_y, hjust = 1, vjust = 0,
-             label = sprintf("n=%d: r=%.2f, \u03c1=%.2f, PGLS \u03b2=%.2f\nLatent \u03b8 (n=%d): r=%.2f, \u03c1=%.2f",
-                             nrow(d_nirr), r_obs, rho_obs, beta_pgl,
-                             nrow(m_eap_ni), r_eap, rho_eap),
-             size = 7.0 / .pt, colour = INK_BODY, lineheight = 1.12, family = "Helvetica") +
     scale_x_continuous(breaks = x_breaks) +
     scale_y_continuous(breaks = c(0, 0.5, 1.0), labels = c("0", "0.5", "1")) +
-    coord_cartesian(xlim = x_lim, ylim = c(-0.38, 1.13)) +
-    labs(title = panel_title, x = x_lab, y = y_lab) +
+    coord_cartesian(xlim = x_lim, ylim = c(-0.04, 1.08)) +
+    labs(
+      title = panel_title,
+      subtitle = sprintf("n=%d: r=%.2f, \u03c1=%.2f, PGLS \u03b2=%.2f\nLatent \u03b8 (n=%d): r=%.2f, \u03c1=%.2f",
+                         nrow(d_nirr), r_obs, rho_obs, beta_pgl,
+                         nrow(m_eap_ni), r_eap, rho_eap),
+      x = x_lab,
+      y = y_lab
+    ) +
     theme_track2()
 }
 
 lab_spec_c <- data.frame(
   glottocode = c("mode1248", "iris1253", "russ1263", "icel1247"),
   short      = c("Mod. Greek", "Irish", "Russian", "Icelandic"),
-  lx         = c(4.92, 3.60, 1.24, 1.35),
-  ly         = c(0.87, 0.87, 1.00, -0.15),
-  lx_seg     = c(4.92, 3.60, 1.24, 1.35),
-  ly_seg     = c(0.83, 0.83, 1.00, -0.11),
+  lx         = c(4.92, 3.60, 1.24, 1.75),
+  ly         = c(0.87, 0.87, 1.00, 0.10),
+  lx_seg     = c(4.92, 3.60, 1.24, 1.72),
+  ly_seg     = c(0.83, 0.83, 1.00, 0.08),
   hjust      = c(0.50, 0.50, 0.00, 0.50),
   has_leader = c(TRUE, TRUE, FALSE, TRUE),
   stringsAsFactors = FALSE
@@ -301,9 +300,6 @@ pC <- build_irreg_panel(
   y_lab         = "Noun irreg. share",
   x_breaks      = c(0, 1, 2, 3, 4, 5),
   x_lim         = c(-0.08, 5.45),
-  stat_rect     = c(2.15, 5.43, -0.37, -0.11),
-  stat_x        = 5.38,
-  stat_y        = -0.35,
   lab_spec      = lab_spec_c,
   ct_check_comp = "H_tree_N_vs_Track1_n_irreg_prop"
 )
@@ -315,9 +311,6 @@ pD <- build_irreg_panel(
   y_lab       = NULL,
   x_breaks    = c(0, 1, 2, 3),
   x_lim       = c(-0.08, 3.05),
-  stat_rect   = c(0.45, 3.04, -0.37, -0.10),
-  stat_x      = 2.98,
-  stat_y      = -0.35,
   lab_spec    = lab_spec_d
 )
 

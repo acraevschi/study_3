@@ -20,9 +20,9 @@ bb   <- read.csv(file.path(root_dir, "analyses/grambank/results/stage2_bb_result
 spec_map <- c(
   maximal            = "Maximal (n \u2265 3)",
   cutoff_n5          = "Cutoff n \u2265 5",
-  loo_no_space       = "LOO: no spatial GP",
-  loo_no_demog       = "LOO: no demography",
-  loo_no_doccov      = "LOO: no doc. control",
+  loo_no_space       = "No spatial GP",
+  loo_no_demog       = "No demography",
+  loo_no_doccov      = "No doc. control",
   mundlak_wb         = "Within-family (Mundlak)",
   raw_unmasked_zeros = "Raw unmasked zeros"
 )
@@ -31,8 +31,10 @@ spec_order <- unname(spec_map)
 extract_dom_df <- function(dom_id) {
   rows <- list()
   for (sp in names(spec_map)) {
+    min_n <- if (sp == "cutoff_n5") 5L else 3L
     # Focal 2PL IRT-SEM
-    rs <- subset(sem1, domain == dom_id & arch == "MA_2pl" & spec == sp)
+    rs <- subset(sem1, domain == dom_id & arch == "MA_2pl" & spec == sp &
+                   set == "main" & as.integer(min_n_ind) == min_n)
     if (nrow(rs) == 1L) {
       q80 <- get_exact_q80(rs, "b")
       rows[[length(rows) + 1L]] <- data.frame(
@@ -44,7 +46,8 @@ extract_dom_df <- function(dom_id) {
       )
     }
     # Simpler Beta-Binomial (f3_fixed)
-    rb <- subset(bb, outcome == dom_id & spec == sp & measure == "f3_fixed")
+    rb <- subset(bb, outcome == dom_id & spec == sp & measure == "f3_fixed" &
+                   set == "main" & as.integer(min_n_ind) == min_n)
     if (nrow(rb) == 1L) {
       q80 <- get_exact_q80(rb, "b")
       rows[[length(rows) + 1L]] <- data.frame(
@@ -70,7 +73,8 @@ xlim_a <- xlim_a + c(-0.04, 0.04) * diff(xlim_a)
 
 make_dom_panel <- function(dom_id, show_y = FALSE, show_x = FALSE) {
   d <- df_dom_list[[dom_id]]
-  col_d <- DOMAIN_COLS[[dom_id]]
+  col_d   <- DOMAIN_COLS[[dom_id]]
+  col_txt <- DOMAIN_TXT_COLS[[dom_id]]
   shp_sem <- DOMAIN_SHAPES_FILLED[[dom_id]]
   shp_bb  <- DOMAIN_SHAPES_OPEN[[dom_id]]
 
@@ -96,12 +100,12 @@ make_dom_panel <- function(dom_id, show_y = FALSE, show_x = FALSE) {
     labs(
       title = DOMAIN_SHORT[[dom_id]],
       subtitle = sub_txt,
-      x = if (show_x) "Slope per SD of f3" else NULL,
+      x = if (show_x) expression("Slope per SD of " * italic(f)[3]) else NULL,
       y = NULL
     ) +
     theme_track1() +
     theme(
-      plot.title = element_text(colour = col_d, face = "bold", size = 8.0, margin = margin(b = 1)),
+      plot.title = element_text(colour = col_txt, face = "bold", size = 8.0, margin = margin(b = 1)),
       plot.subtitle = element_text(colour = INK2, size = 7.0, margin = margin(b = 2)),
       axis.text.y = if (show_y) element_text(colour = INK_BODY, size = 7.1) else element_blank(),
       axis.text.x = element_text(colour = INK2, size = 7.0),
@@ -117,27 +121,40 @@ p_vi  <- make_dom_panel("v_irreg",   show_y = TRUE,  show_x = TRUE)
 p_ni  <- make_dom_panel("n_irreg",   show_y = FALSE, show_x = TRUE)
 
 # Concise unboxed visual key in bottom-right cell (2,3) of the symmetrical 2x2 + NP grid
-key_df <- data.frame(
-  y = c(5.2, 4.1, 2.7, 1.7, 0.7),
-  lab = c("2PL IRT-SEM (focal)", "Beta-Binomial (simpler)",
-          "Verbs (circle)", "Nouns (triangle)", "NP agreement (square)"),
-  shp = c(16, 21, 16, 17, 15),
-  col = c(INK_BODY, INK2, INK_BODY, INK_BODY, COL_MAG),
+key_est <- data.frame(
+  y   = c(5.35, 4.35),
+  lab = c("Filled: 2PL IRT-SEM (focal)", "Open: Beta-Binomial (simpler)"),
+  shp = c(16, 21),
+  alp = c(1.0, 0.65),
   stringsAsFactors = FALSE
 )
-p_key <- ggplot(key_df, aes(x = 0.12, y = y)) +
-  geom_point(aes(shape = I(shp), colour = I(col)), fill = "white", size = 2.0, stroke = 0.65) +
-  geom_text(aes(x = 0.24, label = lab), hjust = 0, size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
-  annotate("text", x = 0.08, y = 6.1, hjust = 0, label = "Estimator & POS key",
-           size = 7.3 / .pt, fontface = "bold", colour = INK, family = "Helvetica") +
-  annotate("text", x = 0.08, y = -0.60, hjust = 0,
-           label = "Thick: 80% CrI | Thin: 95% CrI\nShaded: \u00b10.15 SD ROPE",
+key_pos <- data.frame(
+  y   = c(2.60, 1.65, 0.70),
+  lab = c("Circle: Verbs", "Triangle: Nouns", "Square: NP agreement"),
+  shp = c(16, 17, 15),
+  stringsAsFactors = FALSE
+)
+p_key <- ggplot() +
+  annotate("text", x = 0.04, y = 6.25, hjust = 0, label = "Estimator (fill)",
+           size = 7.2 / .pt, fontface = "bold", colour = INK, family = "Helvetica") +
+  geom_point(data = key_est, aes(x = 0.10, y = y, shape = I(shp), alpha = I(alp)),
+             colour = INK_BODY, fill = "white", size = 1.95, stroke = 0.65) +
+  geom_text(data = key_est, aes(x = 0.21, y = y, label = lab),
+            hjust = 0, size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
+  annotate("text", x = 0.04, y = 3.45, hjust = 0, label = "POS (shape; colour = domain)",
+           size = 7.2 / .pt, fontface = "bold", colour = INK, family = "Helvetica") +
+  geom_point(data = key_pos, aes(x = 0.10, y = y, shape = I(shp)),
+             colour = INK_BODY, size = 1.95) +
+  geom_text(data = key_pos, aes(x = 0.21, y = y, label = lab),
+            hjust = 0, size = 7.0 / .pt, colour = INK_BODY, family = "Helvetica") +
+  annotate("text", x = 0.04, y = -0.55, hjust = 0,
+           label = "Thick: 80% CI | Thin: 95% CI\nShaded: \u00b10.15 SD ROPE",
            size = 7.0 / .pt, colour = INK2, lineheight = 1.15, family = "Helvetica") +
-  coord_cartesian(xlim = c(0, 1.65), ylim = c(-1.35, 6.6)) +
+  coord_cartesian(xlim = c(0, 1.82), ylim = c(-1.35, 6.75), clip = "off") +
   theme_void()
 
 pA_grid <- (p_vb | p_nb | p_npa) / (p_vi | p_ni | p_key) +
-  plot_layout(heights = c(1.0, 1.16), widths = c(1.0, 1.0, 1.0))
+  plot_layout(heights = c(1.0, 1.16), widths = c(1.56, 1.0, 1.0))
 
 # --- Panel B: Joint 2-Factor Within-POS 2PL SEM (Verb_2fac & Noun_2fac, n >= 3 & n >= 5) ---
 rows_b_slp <- list()
@@ -206,7 +223,7 @@ pB1 <- ggplot(dfB_slp, aes(x = mean, y = term, colour = col_key)) +
   coord_cartesian(xlim = xlim_b) +
   labs(
     title = "b   Joint 2-factor SEM: slopes & contrast",
-    x = "Standardized slope / contrast per SD of f3",
+    x = expression("Standardized slope / contrast per SD of " * italic(f)[3]),
     y = NULL
   ) +
   theme_track1() +
@@ -225,10 +242,11 @@ pB2 <- ggplot(dfB_rho, aes(x = mean, y = panel_grp)) +
       geom_errorbar(aes(xmin = lo80, xmax = hi80), width = 0, orientation = "y",
                     colour = INK_BODY, linewidth = 1.35) } +
   geom_point(aes(shape = I(shp)), colour = INK_BODY, size = 1.9) +
-  scale_x_continuous(breaks = c(-0.5, 0.0, 0.5, 1.0)) +
-  coord_cartesian(xlim = c(-0.65, 1.0)) +
+  scale_x_continuous(breaks = c(-1.0, -0.5, 0.0, 0.5),
+                     labels = c("-1.0", "-0.5", "0", "+0.5")) +
+  coord_cartesian(xlim = c(-0.98, 0.70)) +
   labs(
-    title = "c   Residual latent \u03c1",
+    title = expression(bold("c   Residual latent ") * bold(rho)[bold("latent")]),
     x = expression("Latent correlation " * rho[latent]),
     y = NULL
   ) +

@@ -30,7 +30,7 @@ df_s <- data.frame(
   stringsAsFactors = FALSE
 )
 
-bb_sub <- subset(bb, !is.na(b_mean))
+bb_sub <- subset(bb, measure == "f3_fixed" & !is.na(b_mean))
 q80_b  <- get_exact_q80(bb_sub, "b")
 df_b <- data.frame(
   domain = bb_sub$outcome,
@@ -58,10 +58,10 @@ df_all <- do.call(rbind, lapply(DOMAIN_ORDER, function(dom_id) {
   g
 }))
 
-ylim_all <- range(c(df_all$lo95, df_all$hi95, -0.60, 0.90), na.rm = TRUE)
+ylim_all <- range(c(df_all$lo95, df_all$hi95, -0.95, 0.90), na.rm = TRUE)
 yspan    <- diff(ylim_all)
 y_top    <- ylim_all[2] + 0.30 * yspan
-y_bot    <- ylim_all[1] - 0.04 * yspan
+y_bot    <- min(ylim_all[1] - 0.04 * yspan, -1.03)
 
 make_sc_panel <- function(dom_id, show_y = FALSE) {
   g <- subset(df_all, domain == dom_id)
@@ -70,8 +70,9 @@ make_sc_panel <- function(dom_id, show_y = FALSE) {
   n_incl  <- sum(g$lo95 <= 0 & g$hi95 >= 0)
   n_below <- sum(g$hi95 < 0)
   col_d   <- DOMAIN_COLS[[dom_id]]
+  col_txt <- DOMAIN_TXT_COLS[[dom_id]]
 
-  ann_txt <- sprintf("%d specs (%d SEM, %d BB)\n>0: %d | incl. 0: %d | <0: %d (95%% CrI)",
+  ann_txt <- sprintf("%d specs (%d SEM, %d BB)\n>0: %d | incl. 0: %d | <0: %d (95%% CI)",
                      n_tot, sum(g$estimator == "2PL IRT-SEM"), sum(g$estimator == "Beta-Binomial"),
                      n_above, n_incl, n_below)
 
@@ -88,16 +89,16 @@ make_sc_panel <- function(dom_id, show_y = FALSE) {
              label = ann_txt, size = 7.0 / .pt, lineheight = 1.08, colour = INK_BODY, family = "Helvetica") +
     scale_alpha_manual(values = c("2PL IRT-SEM" = 0.90, "Beta-Binomial" = 0.48), guide = "none") +
     scale_x_continuous(breaks = NULL, expand = expansion(add = 1.2)) +
-    scale_y_continuous(breaks = c(-0.5, 0.0, 0.5, 1.0)) +
+    scale_y_continuous(breaks = c(-1.0, -0.5, 0.0, 0.5, 1.0)) +
     coord_cartesian(ylim = c(y_bot, y_top)) +
     labs(
       title = DOMAIN_SHORT[[dom_id]],
       x = NULL,
-      y = if (show_y) "Slope per SD" else NULL
+      y = if (show_y) expression("Slope per SD of " * italic(f)[3]) else NULL
     ) +
     theme_track1() +
     theme(
-      plot.title = element_text(colour = col_d, face = "bold", size = 8.2, margin = margin(b = 2)),
+      plot.title = element_text(colour = col_txt, face = "bold", size = 8.2, margin = margin(b = 2)),
       panel.grid.major.x = element_blank(),
       axis.text.y = if (show_y) element_text(colour = INK2, size = 7.2) else element_blank(),
       plot.margin = margin(3, 5, 3, if (show_y) 5 else 2)
@@ -114,7 +115,7 @@ p5 <- make_sc_panel("n_irreg",   show_y = FALSE)
 leg_df <- data.frame(
   y = c(4.0, 3.0, 1.6, 0.7),
   lab = c("Filled: 2PL IRT-SEM (focal)", "Open: Beta-Binomial (SI)",
-          "Thick bar: 80% CrI | Thin: 95% CrI", "Shaded band: \u00b10.15 SD ROPE"),
+          "Thick bar: 80% CI | Thin: 95% CI", "Shaded band: \u00b10.15 SD ROPE"),
   is_pt = c(TRUE, TRUE, FALSE, FALSE),
   shp = c(16, 21, NA, NA),
   stringsAsFactors = FALSE
@@ -130,9 +131,10 @@ p_leg <- ggplot(leg_df) +
   theme_void()
 
 fig3 <- (p1 | p2 | p3) / (p4 | p5 | p_leg) +
+  plot_layout(widths = c(1.16, 1.0, 1.0)) +
   plot_annotation(
-    title = "Specification curves across all fitted Track 1 models (sorted by posterior mean)",
-    caption = sprintf("Total: %d 2PL IRT-SEM + %d Beta-Binomial = %d domain specifications across 5 morphological domains.",
+    title = expression("Specification curves across all fitted " * italic(f)[3] * " models (sorted by posterior mean)"),
+    caption = sprintf("Total: %d 2PL IRT-SEM + %d Beta-Binomial = %d f3_fixed domain specifications across 5 morphological domains.",
                       nrow(df_s), nrow(df_b), nrow(df_all)),
     theme = theme(
       plot.title = element_text(colour = INK, face = "bold", size = 9.0, family = "Helvetica", margin = margin(b = 4)),

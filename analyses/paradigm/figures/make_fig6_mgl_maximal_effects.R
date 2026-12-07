@@ -175,7 +175,7 @@ y_expr_a <- c(
   "Cross-family f3"           = expression("Cross-family " * italic(f)[3]),
   "Speaker population (log)"  = "Speaker population (log)",
   "Geographic area (log)"     = "Geographic area (log)",
-  "Paradigm size (log |C|)"   = expression("Paradigm size (log |" * italic(C) * "|)"),
+  "Paradigm size (log |C|)"   = expression("Paradigm size (log " * group("|", italic(C), "|") * ")"),
   "Available lexicon (log N)" = expression("Available lexicon (log " * italic(N) * ")"),
   "Source: Paralex"           = "Source: Paralex",
   "Source: UniMorph"          = "Source: UniMorph"
@@ -236,7 +236,7 @@ pA <- ggplot(dfA, aes(x = mean, y = label, colour = pos_plot, shape = pos_plot, 
   coord_cartesian(xlim = xlim_a) +
   labs(
     title = expression(bold("a   Fixed-effect predictors in the maximal ") * bolditalic(H)[bold("tree")] * bold(" model")),
-    x = expression("Posterior effect on standardized " * italic(H)[tree] * " (SD; 80% & 95% CrI; shaded: \u00b10.15 SD)"),
+    x = expression("Posterior effect on standardized " * italic(H)[tree] * " (SD; 80% & 95% CI; shaded: \u00b10.15 SD)"),
     y = NULL
   ) +
   theme_track2() +
@@ -276,7 +276,7 @@ pB <- ggplot(dfB, aes(x = mean, y = label, colour = pos_plot, shape = pos_plot))
   coord_cartesian(xlim = c(-1.5, 102)) +
   labs(
     title = "b   Variance decomposition",
-    x = "Share of total variance (80% & 95% CrI)",
+    x = "Share of total variance (80% & 95% CI)",
     y = NULL
   ) +
   theme_track2() +

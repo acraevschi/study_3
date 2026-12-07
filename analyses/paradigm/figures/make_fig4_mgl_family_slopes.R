@@ -21,69 +21,78 @@ ex_n <- read.csv(file.path(s2_dir, "exposure_main_N.csv"), stringsAsFactors = FA
 s2_v <- read.csv(file.path(s2_dir, "stage2_results_V.csv"), stringsAsFactors = FALSE)
 s2_n <- read.csv(file.path(s2_dir, "stage2_results_N.csv"), stringsAsFactors = FALSE)
 
-# --- Panel A: Maximal, Mundlak Within/Between, Drop Inner Asia, Strict Links, Cutoff n >= 5 ---
-extract_chk <- function(df_p, pos_lbl) {
-  r_max <- subset(df_p, spec_group == "maximal"       & measure == "f3_fixed" & min_n_ind == 3L)
-  r_mun <- subset(df_p, spec_group == "mundlak_wb"    & measure == "f3_fixed" & min_n_ind == 3L)
-  r_nia <- subset(df_p, spec_group == "no_inner_asia" & measure == "f3_fixed" & min_n_ind == 3L)
-  r_str <- subset(df_p, spec_group == "strict_links"  & measure == "f3_fixed" & min_n_ind == 3L)
-  r_n5  <- subset(df_p, spec_group == "cutoff_n5"     & measure == "f3_fixed" & min_n_ind == 5L)
-  stopifnot(nrow(r_max) == 1L, nrow(r_mun) == 1L, nrow(r_nia) == 1L, nrow(r_str) == 1L, nrow(r_n5) == 1L)
+# --- Panel A: Mundlak Phylogenetic Decomposition (Within, Between, Contrast Δ_WB) ---
+r_mun_v <- subset(s2_v, spec_group == "mundlak_wb" & measure == "f3_fixed" & min_n_ind == 3L)
+r_mun_n <- subset(s2_n, spec_group == "mundlak_wb" & measure == "f3_fixed" & min_n_ind == 3L)
+stopifnot(nrow(r_mun_v) == 1L, nrow(r_mun_n) == 1L)
 
-  mk <- function(lbl, row, pfx = "b") {
-    q80 <- get_exact_q80(row, pfx)
-    data.frame(
-      pos = pos_lbl, label = lbl,
-      mean = row[[paste0(pfx, "_mean")]],
-      lo95 = row[[paste0(pfx, "_q025")]],
-      hi95 = row[[paste0(pfx, "_q975")]],
-      lo80 = q80$lo80, hi80 = q80$hi80,
-      stringsAsFactors = FALSE
-    )
-  }
+extract_mundlak <- function(r_mun, pos_lbl, y_off) {
+  q80_w <- get_exact_q80(r_mun, "b")
+  q80_b <- get_exact_q80(r_mun, "b_between")
   rbind(
-    mk("Maximal (Phylo + GP)",      r_max, "b"),
-    mk("Within-family (Mundlak)",   r_mun, "b"),
-    mk("Between-family (Mundlak)",  r_mun, "b_between"),
-    mk("Drop Inner Asia",           r_nia, "b"),
-    mk("Strict links",              r_str, "b"),
-    mk("Cutoff n >= 5",             r_n5,  "b")
+    data.frame(
+      pos = pos_lbl, row_id = "within", y_base = 3, y_pos = 3 + y_off,
+      mean = r_mun$b_mean, lo95 = r_mun$b_q025, hi95 = r_mun$b_q975,
+      lo80 = q80_w$lo80, hi80 = q80_w$hi80, stringsAsFactors = FALSE
+    ),
+    data.frame(
+      pos = pos_lbl, row_id = "between", y_base = 2, y_pos = 2 + y_off,
+      mean = r_mun$b_between_mean, lo95 = r_mun$b_between_q025, hi95 = r_mun$b_between_q975,
+      lo80 = q80_b$lo80, hi80 = q80_b$hi80, stringsAsFactors = FALSE
+    ),
+    data.frame(
+      pos = pos_lbl, row_id = "contrast", y_base = 1, y_pos = 1 + y_off,
+      mean = r_mun$b_wb_diff_mean, lo95 = r_mun$b_wb_diff_q025, hi95 = r_mun$b_wb_diff_q975,
+      lo80 = NA_real_, hi80 = NA_real_, stringsAsFactors = FALSE
+    )
   )
 }
 
-dfA <- rbind(extract_chk(s2_v, "Verbs"), extract_chk(s2_n, "Nouns"))
-lbl_levels <- c("Maximal (Phylo + GP)", "Within-family (Mundlak)", "Between-family (Mundlak)",
-                "Drop Inner Asia", "Strict links", "Cutoff n >= 5")
-dfA$label <- factor(dfA$label, levels = rev(lbl_levels))
-dfA$pos   <- factor(dfA$pos, levels = c("Nouns", "Verbs"))
+dfA <- rbind(
+  extract_mundlak(r_mun_v, "Verbs",  0.14),
+  extract_mundlak(r_mun_n, "Nouns", -0.14)
+)
+dfA$pos <- factor(dfA$pos, levels = c("Verbs", "Nouns"))
+dfA_80  <- subset(dfA, !is.na(lo80) & !is.na(hi80))
 
-xlim_a <- range(c(dfA$lo95, dfA$hi95, -0.55, 0.55), na.rm = TRUE)
-xlim_a <- xlim_a + c(-0.06, 0.06) * diff(xlim_a)
+xlim_a <- range(c(dfA$lo95, dfA$hi95, -1.15, 0.95), na.rm = TRUE)
+xlim_a <- xlim_a + c(-0.04, 0.04) * diff(xlim_a)
 
-pA <- ggplot(dfA, aes(x = mean, y = label, colour = pos, shape = pos)) +
+y_labels_a <- c(
+  expression("Contrast (" * Delta[WB] * ")"),
+  "Between-family",
+  "Within-family"
+)
+
+pA <- ggplot(dfA, aes(x = mean, y = y_pos, colour = pos, shape = pos)) +
   annotate("rect", xmin = -0.15, xmax = 0.15, ymin = -Inf, ymax = Inf,
            fill = ROPE_FILL, alpha = 0.78) +
+  geom_hline(yintercept = 1.5, colour = GRID_WARM, linewidth = 0.42) +
   geom_vline(xintercept = 0, colour = INK_BODY, linewidth = 0.4, linetype = "dashed") +
-  geom_errorbar(aes(xmin = lo95, xmax = hi95), width = 0, orientation = "y",
-                position = position_dodge(width = 0.52), linewidth = 0.48, alpha = 0.55) +
-  geom_errorbar(aes(xmin = lo80, xmax = hi80), width = 0, orientation = "y",
-                position = position_dodge(width = 0.52), linewidth = 1.35, alpha = 1.0) +
-  geom_point(position = position_dodge(width = 0.52), size = 1.75) +
+  geom_segment(aes(x = lo95, xend = hi95, y = y_pos, yend = y_pos),
+               linewidth = 0.50, alpha = 0.55, show.legend = FALSE) +
+  geom_segment(data = dfA_80,
+               aes(x = lo80, xend = hi80, y = y_pos, yend = y_pos),
+               linewidth = 1.45, alpha = 1.0, show.legend = FALSE) +
+  geom_point(size = 1.95) +
   scale_colour_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), guide = "none") +
   scale_shape_manual(values = c("Verbs" = 16, "Nouns" = 17), guide = "none") +
-  scale_x_continuous(breaks = c(-0.5, 0.0, 0.5)) +
+  scale_x_continuous(breaks = c(-1.0, -0.5, 0.0, 0.5, 1.0), labels = c("-1.0", "-0.5", "0", "+0.5", "+1.0")) +
+  scale_y_continuous(breaks = c(1, 2, 3), labels = y_labels_a, expand = expansion(add = 0.55)) +
   coord_cartesian(xlim = xlim_a) +
   labs(
-    title = "a   Decomposition & sensitivity",
-    subtitle = "Cross-family f3 slopes (80% & 95% CrI; \u00b10.15 ROPE)",
-    x = "Slope per SD of cross-family f3",
+    title = "a   Mundlak decomposition",
+    subtitle = sprintf(
+      "80%% & 95%% CI (contrast: 95%% only; \u00b10.15 ROPE)\nP(within > between): Verbs %.3f, Nouns %.3f",
+      r_mun_v$p_wb_diff_pos, r_mun_n$p_wb_diff_pos
+    ),
+    x = expression("Slope per SD of cross-family " * italic(f)[3]),
     y = NULL
   ) +
   theme_track2() +
   theme(
     panel.grid.major.y = element_line(colour = GRID_MIN, linewidth = 0.25),
-    axis.text.y = element_text(colour = INK_BODY, size = 7.4),
-    legend.position = "none"
+    axis.text.y = element_text(colour = INK_BODY, size = 7.4)
   )
 
 # --- Panel B: Small Multiples Across Multi-Language Families (f3_fixed from exposure_main) ---
@@ -126,36 +135,49 @@ ex_f$short <- c(
 )[ex_f$glottocode]
 ex_f$txt_col <- ifelse(ex_f$pos == "Verbs", COL_VERB, COL_NOUN_TXT)
 
-# Dynamic offsets for sqrt-transformed x and y axes
-ex_f$dx <- c("moks1248" =  0.10, "mode1248" =  0.10, "iris1253" =  0.12,
-             "gulf1241" =  0.22, "amha1245" =  0.85, "nucl1301" =  0.12)[ex_f$glottocode]
-ex_f$dy <- c("moks1248" = -0.45, "mode1248" =  0.45, "iris1253" =  0.22,
-             "gulf1241" =  0.30, "amha1245" =  1.25, "nucl1301" =  0.48)[ex_f$glottocode]
+# Dynamic offsets for sqrt-transformed x and y axes (Turkish attached below-right with short leader)
+ex_f$lx <- c("moks1248" = ex_f$f3_raw[ex_f$glottocode == "moks1248"] + 0.10,
+             "mode1248" = ex_f$f3_raw[ex_f$glottocode == "mode1248"] + 0.10,
+             "iris1253" = ex_f$f3_raw[ex_f$glottocode == "iris1253"] + 0.12,
+             "gulf1241" = ex_f$f3_raw[ex_f$glottocode == "gulf1241"] + 0.22,
+             "amha1245" = ex_f$f3_raw[ex_f$glottocode == "amha1245"] + 0.85,
+             "nucl1301" = 1.65)[ex_f$glottocode]
+ex_f$ly <- c("moks1248" = ex_f$h_tree_bits[ex_f$glottocode == "moks1248"] - 0.45,
+             "mode1248" = ex_f$h_tree_bits[ex_f$glottocode == "mode1248"] + 0.45,
+             "iris1253" = ex_f$h_tree_bits[ex_f$glottocode == "iris1253"] + 0.22,
+             "gulf1241" = ex_f$h_tree_bits[ex_f$glottocode == "gulf1241"] + 0.30,
+             "amha1245" = ex_f$h_tree_bits[ex_f$glottocode == "amha1245"] + 1.25,
+             "nucl1301" = 0.03)[ex_f$glottocode]
 ex_f$hj <- c("moks1248" =  0.00, "mode1248" =  0.00, "iris1253" =  0.00,
              "gulf1241" =  0.00, "amha1245" =  1.00, "nucl1301" =  0.00)[ex_f$glottocode]
+
+turk_seg <- subset(ex_f, glottocode == "nucl1301")
 
 dfB_ribbon <- subset(dfB, family %in% c("Indo-European", "Uralic"))
 xmax_b <- max(dfB$f3_raw, na.rm = TRUE) * 1.15
 
-pB <- ggplot(dfB, aes(x = f3_raw, y = h_tree_bits, colour = pos, fill = pos, shape = pos, linetype = pos)) +
-  geom_smooth(data = dfB_ribbon, method = "lm", formula = y ~ x, se = TRUE, alpha = 0.14, linewidth = 0.72) +
-  geom_smooth(data = subset(dfB, !(family %in% c("Indo-European", "Uralic"))),
-              method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.72) +
+pB <- ggplot(dfB, aes(x = f3_raw, y = h_tree_bits, colour = pos, shape = pos)) +
+  geom_smooth(data = dfB_ribbon, aes(fill = pos, linetype = pos), method = "lm", formula = y ~ x, se = TRUE, alpha = 0.14, linewidth = 0.72, show.legend = FALSE) +
+  geom_smooth(data = subset(dfB, !(family %in% c("Indo-European", "Uralic"))), aes(linetype = pos),
+              method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.72, show.legend = FALSE) +
   geom_errorbar(aes(ymin = pmax(0, h_tree_bits - h_tree_se), ymax = h_tree_bits + h_tree_se),
-                width = 0, linewidth = 0.35, alpha = 0.45, linetype = "solid") +
+                width = 0, linewidth = 0.35, alpha = 0.45, linetype = "solid", show.legend = FALSE) +
   geom_point(size = 1.45, alpha = 0.85) +
+  geom_segment(data = turk_seg,
+               aes(x = f3_raw, y = h_tree_bits, xend = 1.55, yend = 0.04),
+               colour = GREY_LT, linewidth = 0.28, inherit.aes = FALSE) +
   geom_text(data = ex_f,
-            aes(x = pmax(0.02, f3_raw + dx), y = pmax(0.02, h_tree_bits + dy), label = short, hjust = hj),
+            aes(x = pmax(0.02, lx), y = pmax(0.02, ly), label = short, hjust = hj),
             colour = ex_f$txt_col, size = 7.0 / .pt, family = "Helvetica",
             inherit.aes = FALSE) +
   facet_wrap(~fam_panel, ncol = 2) +
   scale_colour_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), name = NULL) +
-  scale_fill_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), name = NULL) +
+  scale_fill_manual(values = c("Verbs" = COL_VERB, "Nouns" = COL_NOUN), guide = "none") +
   scale_shape_manual(values = c("Verbs" = 16, "Nouns" = 17), name = NULL) +
-  scale_linetype_manual(values = c("Verbs" = "solid", "Nouns" = "dashed"), name = NULL) +
-  scale_x_sqrt(breaks = c(0, 0.5, 2, 5), labels = c("0", "0.5", "2", "5")) +
-  scale_y_sqrt(breaks = c(0, 0.25, 1, 2, 4, 6), labels = c("0", "0.25", "1", "2", "4", "6")) +
-  coord_cartesian(xlim = c(0, max(7.6, xmax_b)), ylim = c(0, 7.6)) +
+  scale_linetype_manual(values = c("Verbs" = "solid", "Nouns" = "dashed"), guide = "none") +
+  scale_x_sqrt(breaks = c(0, 0.5, 2, 5), labels = c("0", "0.5", "2", "5"), expand = expansion(mult = c(0.02, 0.03))) +
+  scale_y_sqrt(breaks = c(0, 0.25, 1, 2, 4, 6), labels = c("0", "0.25", "1", "2", "4", "6"), expand = expansion(mult = c(0.02, 0.03))) +
+  coord_cartesian(xlim = c(0, max(7.6, xmax_b)), ylim = c(0, 7.6), clip = "on") +
   labs(
     title = "b   Within-family trajectories (4 lineages)",
     subtitle = expression("MGL " * italic(H)[tree] * " (\u00b1 SE, sqrt) vs. cross-family " * italic(f)[3] * " (OLS)"),
@@ -174,5 +196,6 @@ pB <- ggplot(dfB, aes(x = f3_raw, y = h_tree_bits, colour = pos, fill = pos, sha
     legend.margin = margin(t = -2, b = 0)
   )
 
-fig4 <- (pA | pB) + plot_layout(widths = c(0.86, 1.32))
+fig4 <- (pA | pB) + plot_layout(widths = c(0.86, 1.32), guides = "collect") &
+  theme(legend.position = "bottom", legend.direction = "horizontal", legend.justification = "center")
 save_track2_fig(fig4, fig_dir, "fig4_mgl_family_slopes", width = 6.5, height = 4.65, dpi = 300)
