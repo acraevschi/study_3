@@ -251,7 +251,7 @@ def _unicode_char_is_vowel(ch: str) -> bool | None:
     return None
 
 
-_MALOUF_STEM_MARKERS: frozenset[str] = frozenset({"HNEG", "HPOS", "HNEUT"})
+_HARMONY_STEM_MARKERS: frozenset[str] = frozenset({"HNEG", "HPOS", "HNEUT"})
 
 
 def _classify_segment_unicode(seg: str) -> str | None:
@@ -260,12 +260,11 @@ def _classify_segment_unicode(seg: str) -> str | None:
     if not norm:
         return None
     upper = norm.upper()
-    # Pipeline unsupervised vowel-harmony pre-abstraction tokens (`ingestion/harmony_malouf.py`;
-    # Sukhotin 1962 + Goldsmith & Xanthos 2009 + affix-vowel archiphoneme check; name retained
-    # strictly for backward-compatible artifact naming):
+    # Pipeline unsupervised vowel-harmony pre-abstraction tokens (`ingestion/harmony_archiphoneme.py`;
+    # Sukhotin 1962 + Goldsmith & Xanthos 2009 + affix-vowel archiphoneme check):
     # `VH1, VH2, ...` are abstract harmonizing vowel archiphonemes ('V');
     # `HNEG, HPOS, HNEUT` are non-syllabic stem-polarity prefix markers ('C').
-    if upper in _MALOUF_STEM_MARKERS:
+    if upper in _HARMONY_STEM_MARKERS:
         return "C"
     if len(upper) >= 3 and upper.startswith("VH") and upper[2:].isdigit():
         return "V"

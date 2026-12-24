@@ -8,12 +8,12 @@ End-to-end reproducible pipeline evaluating **integrative morphological complexi
 
 | Path | Description |
 | :--- | :--- |
-| [`ingestion/`](ingestion/) | NFC/orthographic hygiene, syncretism deduplication, 3-rule Union-Find root-cognate grouping (`grouping.py`), unsupervised vowel-harmony pre-abstraction (`harmony_malouf.py`; Sukhotin 1962, Goldsmith & Xanthos 2009, and this pipeline's affix-vowel archiphoneme check; name retained for backward-compatible artifact naming), and deterministic SHA-256 CV splits (`splits.py`); raw downloads live in [`data_fetching/fetch_sources.py`](../../data_fetching/fetch_sources.py). |
+| [`ingestion/`](ingestion/) | NFC/orthographic hygiene, syncretism deduplication, 3-rule Union-Find root-cognate grouping (`grouping.py`), unsupervised vowel-harmony pre-abstraction (`harmony_archiphoneme.py`; Sukhotin 1962, Goldsmith & Xanthos 2009, and this pipeline's affix-vowel archiphoneme check), and deterministic SHA-256 CV splits (`splits.py`); raw downloads live in [`data_fetching/fetch_sources.py`](../../data_fetching/fetch_sources.py). |
 | [`frequencies/`](frequencies/) | Script-pure UD-POS + 5-step EM homograph matching (`match_paradigms.py`) and `topfreq120` splits; corpus downloads live in [`data_fetching/fetch_frequencies.py`](../../data_fetching/fetch_frequencies.py) (with [`data_fetching/mgn_language_map.py`](../../data_fetching/mgn_language_map.py)). |
 | [`mgl/`](mgl/) | Zero-language-tuned **Multi-Locus Autosegmental Vowel-Tier Minimal Generalization Learner** (Albright & Hayes 2002/2003 Mikheev $\pi_L(0.75)$ + residue impugnment $\pi_U(0.95)$ + proper Dirichlet escape over $\Sigma^*$) and Chu–Liu–Edmonds / $k=3$ PoE paradigm topology evaluator (`evaluate_mgl.py`). |
 | [`neural/`](neural/) | **3-Seed Hard-Monotonic Neural Transducer** (Wu & Cotterell 2019 exact anti-diagonal wavefront forward DP over $\Sigma^*$ + batched string-marginal beam search on `mps`/`cuda`/`cpu`). |
 | [`stage2/`](stage2/) | Separate 1-row-per-`glottocode` Verb (`V`) & Noun (`N`) data assembly (`prepare_stage2.py`), precision-weighted phylogenetic/spatial Berkson Stage-2 `f3_fixed` regressions (`fit_stage2.R`), and two-level token-frequency entrenchment models (`fit_entrenchment.R`). |
-| [`data/`](data/) | Cryptographic provenance manifests (`provenance_manifest.csv`, `freq_provenance.csv`), `unit_summary.csv`, `frequencies/freq_summary.csv`, `cell_maps/` (`*_cells.csv`, `*_sounds.csv`), plus gitignored `lexicons/`, `lexicons_malouf/`, `splits/`, `frequencies/*_freq.csv`, `splits_freq/`. |
+| [`data/`](data/) | Cryptographic provenance manifests (`provenance_manifest.csv`, `freq_provenance.csv`), `unit_summary.csv`, `frequencies/freq_summary.csv`, `cell_maps/` (`*_cells.csv`, `*_sounds.csv`), plus gitignored `lexicons/`, `lexicons_harm/`, `splits/`, `frequencies/*_freq.csv`, `splits_freq/`. |
 | [`results/`](results/) | Tracked unit-level MGL (`results/mgl/unit_outcomes_*.csv`) & Neural (`results/neural/unit_outcomes_uniform120.csv`) outcomes and Stage-2 / Entrenchment / Figure-fallback summary CSVs (`results/stage2/*.csv`). |
 | [`figures/`](figures/) | Publication-grade cross-linguistic, validation, specification-curve, family-trajectory, entrenchment, maximal-model anatomy, and MGL-vs-BiLSTM synthesis/validity/replication figures (`fig1`–`fig10`; see [`figures/README.md`](figures/README.md)). |
 
@@ -29,7 +29,7 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM
 # 0. Clone pinned external repositories (external/glottolog-cldf, external/grambank, external/languages-of-the-world)
 bash data_fetching/fetch_external.sh
 
-# 1. Fetch & SHA-256-verify paradigm sources + build lexicons, harmony pre-abstraction tables (`lexicons_malouf`), and CV splits
+# 1. Fetch & SHA-256-verify paradigm sources + build lexicons, harmony pre-abstraction tables (`lexicons_harm`), and CV splits
 .venv/bin/python data_fetching/fetch_sources.py --workers 4
 .venv/bin/python analyses/paradigm/ingestion/build_lexicons.py
 
@@ -39,7 +39,7 @@ bash data_fetching/fetch_external.sh
 
 # 3. Evaluate Multi-Locus Vowel-Tier MGL across all 4 regimes
 .venv/bin/python -m analyses.paradigm.mgl.evaluate_mgl --regime uniform120 --max-workers 6
-.venv/bin/python -m analyses.paradigm.mgl.evaluate_mgl --regime uniform120 --lexicons-dir analyses/paradigm/data/lexicons_malouf --model-name malouf --max-workers 6
+.venv/bin/python -m analyses.paradigm.mgl.evaluate_mgl --regime uniform120 --lexicons-dir analyses/paradigm/data/lexicons_harm --model-name harm --max-workers 6
 .venv/bin/python -m analyses.paradigm.mgl.evaluate_mgl --regime topfreq120 --splits-dir analyses/paradigm/data/splits_freq --max-workers 6
 .venv/bin/python -m analyses.paradigm.mgl.evaluate_mgl --regime uniform480 --max-workers 6
 
@@ -76,7 +76,7 @@ done
 | Regime / Model | Units | Held-Out Lemmas | Median $H_{\text{tree}}$ (IQR) [bits] | Median $\text{Rel}_{\text{tree}}$ | Median $\text{Acc}_{\text{tree}}$ | Key Validation Result |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **MGL `uniform120`** (Primary) | `106` (`94` orth + `12` phon) | `58,896` | `0.5924` (`0.3050–1.3759`) | `0.9479` | `0.9652` | Baseline cross-linguistic *i-complexity* across 56 languages / 12 families |
-| **MGL `uniform120_malouf`** | `33` (`29` orth + `4` phon) | `18,655` | `0.3679` (`0.2065–0.8222`) | `0.9630` | `0.9740` | $r = 0.9879$ ($0.9917$ `orth`) vs. raw Vowel-Tier MGL |
+| **MGL `uniform120_harm`** | `33` (`29` orth + `4` phon) | `18,655` | `0.3679` (`0.2065–0.8222`) | `0.9630` | `0.9740` | $r = 0.9879$ ($0.9917$ `orth`) vs. raw Vowel-Tier MGL |
 | **MGL `topfreq120`** | `74` (`74` orth) | `28,454` | `0.7635` (`0.3362–1.5743`) | `0.9332` | `0.9532` | $r = 0.9801$ vs. `uniform120`; higher $H_{\text{tree}}$ in `70.3%` (`52/74`) of units |
 | **MGL `uniform480`** | `73` (`61` orth + `12` phon) | `83,588` | `0.4351` (`0.2235–0.7441`) | `0.9709` | `0.9774` | $r = 0.9375$ vs. `uniform120`; lower $H_{\text{tree}}$ in `90.4%` (`66/73`) of units |
 | **Neural BiLSTM `uniform120`** (3-seed) | `106` (`94` orth + `12` phon) | `58,896` | `0.5950` (`0.2630–1.1863`) | `0.8672` | `0.9236` | $r = 0.8393$, Spearman $\rho = 0.8768$ vs. Vowel-Tier MGL (`94` orth: $r = 0.8391$, $\rho = 0.8789$) |

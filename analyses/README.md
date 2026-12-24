@@ -93,8 +93,8 @@ All active Track 1 and Track 2 pipelines write their outputs directly inside the
 
 | Path | Git Status | Contents |
 | :--- | :--- | :--- |
-| [`paradigm/data/`](paradigm/data/) | **Mixed** | **Tracked:** `provenance_manifest.csv`, `freq_provenance.csv`, `unit_summary.csv`, `frequencies/freq_summary.csv`, `cell_maps/`. **Gitignored (local):** `lexicons/`, `lexicons_malouf/`, `splits/`, `frequencies/*_freq.csv`, `splits_freq/`. |
-| [`paradigm/results/mgl/`](paradigm/results/mgl/) | **Mixed** | **Tracked:** `unit_outcomes_{uniform120,uniform120_malouf,topfreq120,uniform480}.csv`. **Gitignored (local):** `per_unit_cache/`, `lemma_outcomes_*.csv`. |
+| [`paradigm/data/`](paradigm/data/) | **Mixed** | **Tracked:** `provenance_manifest.csv`, `freq_provenance.csv`, `unit_summary.csv`, `frequencies/freq_summary.csv`, `cell_maps/`. **Gitignored (local):** `lexicons/`, `lexicons_harm/`, `splits/`, `frequencies/*_freq.csv`, `splits_freq/`. |
+| [`paradigm/results/mgl/`](paradigm/results/mgl/) | **Mixed** | **Tracked:** `unit_outcomes_{uniform120,uniform120_harm,topfreq120,uniform480}.csv`. **Gitignored (local):** `per_unit_cache/`, `lemma_outcomes_*.csv`. |
 | [`paradigm/results/neural/`](paradigm/results/neural/) | **Mixed** | **Tracked:** `unit_outcomes_uniform120.csv`. **Gitignored (local):** `per_unit_cache/`, `lemma_outcomes_*.csv`. |
 | [`paradigm/results/stage2/`](paradigm/results/stage2/) | **Mixed** | **Tracked:** `stage2_{results,neural_results}_{V,N}.csv`, `entrenchment_{results,neural_results}_{V,N}.csv`, `language_entrenchment_{slopes,neural_slopes}_{V,N}.csv`, `cross_track_correlations.csv`, `maximal_{anatomy,neural_anatomy}_summary.csv`, `entrenchment_{fig5,neural_fig5}_summary.csv`. **Gitignored (local):** `fits/`, `stan_cache_*`, `prepared/`. |
 | [`paradigm/figures/`](paradigm/figures/) | **Tracked** | Publication figures (`fig1..10_*.{png,pdf}`), R scripts, and `run_qc.R` (reproducible standalone via `FORCE_CSV_FALLBACK=1`) |

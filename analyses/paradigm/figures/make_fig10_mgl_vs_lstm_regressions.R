@@ -130,7 +130,7 @@ pA <- ggplot(dfA, aes(x = b_mean_mgl, y = b_mean_lstm, colour = pos, shape = pos
 # ==============================================================================
 # Panel b: BiLSTM-only f3_fixed specification curves (with MGL median line)
 # ==============================================================================
-h_mgl_outcomes <- c("h_tree_bits", "h_tree_480_bits", "h_tree_topfreq_bits", "h_tree_malouf_bits")
+h_mgl_outcomes <- c("h_tree_bits", "h_tree_480_bits", "h_tree_topfreq_bits", "h_tree_harm_bits")
 mgl_med_v <- median(subset(s2_mgl_v, measure == "f3_fixed" & outcome %in% h_mgl_outcomes &
                              xmode != "none" & !is.na(b_mean))$b_mean)
 mgl_med_n <- median(subset(s2_mgl_n, measure == "f3_fixed" & outcome %in% h_mgl_outcomes &

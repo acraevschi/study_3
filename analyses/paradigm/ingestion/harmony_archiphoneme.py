@@ -1,4 +1,4 @@
-"""Unsupervised spectral vowel-harmony and affix-archiphoneme pre-abstraction (`harmony_malouf.py`).
+"""Unsupervised spectral vowel-harmony and affix-archiphoneme pre-abstraction (`harmony_archiphoneme.py`).
 
 Implements an unsupervised preprocessing check for front/back (or dominant/recessive)
 vowel-harmony discovery and affix-vowel archiphoneme replacement to cross-check
@@ -13,8 +13,6 @@ Attribution & naming:
     is this pipeline's own unsupervised preprocessing check (not taken from Malouf 2017,
     whose paper *Abstractive morphological learning with a recurrent neural network*,
     *Morphology* 27(4):431–458, studies RNN paradigm learning).
-  - The module/function/regime names `harmony_malouf` and `uniform120_malouf` are retained
-    strictly for backward-compatible artifact naming.
 
 Algorithm (100% unsupervised from `segmented_form`, zero hardcoded language rules):
   1. **Sukhotin (1962) Vowel Discovery**: Identify vocalic symbols `V` from the symbol
@@ -136,7 +134,7 @@ def sukhotin_vowels(
     return {syms[i] for i in range(m) if is_vowel[i]}
 
 
-def learn_malouf_harmony_model(
+def learn_harmony_archiphoneme_model(
     df_lex: pd.DataFrame,
     sounds_df: Optional[pd.DataFrame] = None,
     neutral_threshold: float = 0.20,
@@ -276,12 +274,12 @@ def learn_malouf_harmony_model(
     }
 
 
-def apply_malouf_abstraction(
+def apply_harmony_archiphoneme_abstraction(
     df_lex: pd.DataFrame,
     sounds_df: Optional[pd.DataFrame] = None,
 ) -> Tuple[pd.DataFrame, dict]:
     """Produce a harmony-archiphoneme pre-abstracted copy of `df_lex` preserving the 14-column schema."""
-    model = learn_malouf_harmony_model(df_lex, sounds_df=sounds_df)
+    model = learn_harmony_archiphoneme_model(df_lex, sounds_df=sounds_df)
     arch_map: Dict[str, str] = model["arch_map"]
     pole_neg: Set[str] = model["pole_neg"]
     pole_pos: Set[str] = model["pole_pos"]

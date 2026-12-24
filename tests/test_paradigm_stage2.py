@@ -420,23 +420,23 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
         assert {r["measure"] for r in ent_neu_rows} == {"f3_fixed"}
         assert all(r["name"].startswith(f"entrench_neu_{pos}__") for r in ent_neu_rows)
 
-    # Verify `unit_outcomes_uniform120_malouf.csv` ingestion + singleton `source_prov` collapse on subset
+    # Verify `unit_outcomes_uniform120_harm.csv` ingestion + singleton `source_prov` collapse on subset
     mgl_dir = tmp_path / "mgl_results"
     with open(mgl_dir / "unit_outcomes_uniform120.csv", encoding="utf-8") as f:
         u120_orig = list(csv.DictReader(f))
-    mal_rows = [
+    harm_rows = [
         {
             **r,
-            "model": "malouf",
+            "model": "harm",
             "h_tree_bits": "0.4123" if r["glottocode"] == "finn1318" else str(round(float(r["h_tree_bits"]) * 0.95, 5)),
         }
         for r in u120_orig
         if r["glottocode"] in ("finn1318", "nucl1301", "ital1282", "stan1290", "russ1263", "poli1260", "ukra1253")
     ]
-    with open(mgl_dir / "unit_outcomes_uniform120_malouf.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(mal_rows[0].keys()))
+    with open(mgl_dir / "unit_outcomes_uniform120_harm.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(harm_rows[0].keys()))
         w.writeheader()
-        w.writerows(mal_rows)
+        w.writerows(harm_rows)
 
     prep_dir_2 = tmp_path / "prepared_edge"
     prepare_stage2_inputs(
@@ -449,8 +449,8 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
     with open(prep_dir_2 / "language_data_V.csv", encoding="utf-8") as f:
         ld_v2 = list(csv.DictReader(f))
     by_gc_v2 = {r["glottocode"]: r for r in ld_v2}
-    assert by_gc_v2["finn1318"]["has_malouf"] == "1"
-    assert abs(float(by_gc_v2["finn1318"]["h_tree_malouf_bits"]) - 0.4123) < 1e-4
+    assert by_gc_v2["finn1318"]["has_harm"] == "1"
+    assert abs(float(by_gc_v2["finn1318"]["h_tree_harm_bits"]) - 0.4123) < 1e-4
 
     # Make `malt1254` the ONLY `"national"` source_prov row (and drop its f3_fixed via n_individuals=1)
     for r in ld_v2:
@@ -494,7 +494,7 @@ def test_prepare_stage2_and_r_dry_validation(tmp_path: Path) -> None:
     with open(out_dir_2 / "stage2_results_V_dry.csv", encoding="utf-8") as f:
         edge_rows = list(csv.DictReader(f))
     edge_by_grp = {r["spec_group"]: r for r in edge_rows}
-    assert "malouf_harmony" in edge_by_grp
+    assert "uniform120_harm" in edge_by_grp
     assert "source_prov" not in edge_by_grp["maximal"]["formula"]
     assert int(edge_by_grp["maximal"]["n_lang"]) == 17
 

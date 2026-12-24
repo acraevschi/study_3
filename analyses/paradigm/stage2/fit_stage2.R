@@ -1061,7 +1061,7 @@ run_pos_pipeline <- function(pos_code) {
             list(grp = "pcfp_k1",          y = "h_k1_bits",           se = "h_k1_se",           min_n = 6L),
             list(grp = "pcfp_k3",          y = "h_k3_bits",           se = "h_k3_se",           min_n = 6L),
             list(grp = "reliability",      y = "logit_rel_tree",      se = "logit_rel_tree_se", min_n = 6L),
-            list(grp = "malouf_harmony",   y = "h_tree_malouf_bits",  se = "h_tree_malouf_se",  min_n = 6L),
+            list(grp = "uniform120_harm",  y = "h_tree_harm_bits",    se = "h_tree_harm_se",    min_n = 6L),
             list(grp = "gold_ipa",         y = "h_tree_phon_bits",    se = "h_tree_phon_se",    min_n = 8L),
             list(grp = "neural_monotonic", y = "h_tree_neural_bits",  se = "h_tree_neural_se",  min_n = 6L)
           )
@@ -1442,7 +1442,7 @@ compute_construct_correlations <- function() {
       c("h_tree_bits",        "h_tree_topfreq_bits",     sprintf("H_tree_%s_uniform_vs_topfreq", p)),
       c("h_tree_bits",        "h_tree_phon_bits",        sprintf("H_tree_%s_orth_vs_phon", p)),
       c("h_tree_neural_bits", "h_tree_neural_phon_bits", sprintf("H_tree_neural_%s_orth_vs_phon", p)),
-      c("h_tree_bits",        "h_tree_malouf_bits",      sprintf("H_tree_%s_orth_vs_malouf", p))
+      c("h_tree_bits",        "h_tree_harm_bits",        sprintf("H_tree_%s_orth_vs_harm", p))
     )
     for (pr in c(t1_pairs, internal_pairs)) {
       if (all(pr[1:2] %in% names(df_p))) {

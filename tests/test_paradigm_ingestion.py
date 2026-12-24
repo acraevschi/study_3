@@ -35,9 +35,9 @@ from analyses.paradigm.ingestion.grouping import (
     find_constant_affix_cognate_pairs,
     to_graphemes,
 )
-from analyses.paradigm.ingestion.harmony_malouf import (
-    apply_malouf_abstraction,
-    learn_malouf_harmony_model,
+from analyses.paradigm.ingestion.harmony_archiphoneme import (
+    apply_harmony_archiphoneme_abstraction,
+    learn_harmony_archiphoneme_model,
 )
 from analyses.paradigm.ingestion.splits import (
     SPLIT_COLUMNS,
@@ -365,7 +365,7 @@ def test_splits_zero_leakage_and_exact_sizes():
     pd.testing.assert_frame_equal(s120, s120_again)
 
 
-def test_malouf_unsupervised_vowel_harmony_abstraction():
+def test_harmony_archiphoneme_unsupervised_abstraction():
     cells = ["NOM;SG", "IN+ESS;SG", "AT+ESS;SG"]
     entries = {}
     back_stems = ["talo", "pata", "kala", "sota", "koko", "puku", "suku", "latu", "matto", "katu", "laulu", "taulu"]
@@ -380,7 +380,7 @@ def test_malouf_unsupervised_vowel_harmony_abstraction():
     df["shape_id"] = "s0"
     df = df[EXPECTED_LEXICON_COLS]
 
-    abs_df, model = apply_malouf_abstraction(df)
+    abs_df, model = apply_harmony_archiphoneme_abstraction(df)
     assert list(abs_df.columns) == EXPECTED_LEXICON_COLS
     assert "a" in model["arch_map"] and "ä" in model["arch_map"]
     assert model["arch_map"]["a"] == model["arch_map"]["ä"]

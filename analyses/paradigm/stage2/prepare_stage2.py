@@ -523,25 +523,25 @@ def prepare_stage2_inputs(
     mgl_lemma_120 = _read_csv_optional(mgl_results_dir / "lemma_outcomes_uniform120.csv")
     neu_lemma_120 = _read_csv_optional(neural_results_dir / "lemma_outcomes_uniform120.csv")
 
-    # Index paired phon / malouf MGL outcomes by unit_id and (glottocode, pos),
-    # filtering out `phon` rows from `malouf_by_gc_pos` so `*_phon` never overwrites `*_orth`.
+    # Index paired phon / harm MGL outcomes by unit_id and (glottocode, pos),
+    # filtering out `phon` rows from `harm_by_gc_pos` so `*_phon` never overwrites `*_orth`.
     phon_by_gc_pos: dict[tuple[str, str], dict[str, str]] = {}
-    malouf_by_uid: dict[str, dict[str, str]] = {}
-    malouf_by_gc_pos: dict[tuple[str, str], dict[str, str]] = {}
+    harm_by_uid: dict[str, dict[str, str]] = {}
+    harm_by_gc_pos: dict[tuple[str, str], dict[str, str]] = {}
     for r in mgl_120:
         rep = r.get("representation", "")
         mdl_name = r.get("model", "")
-        if rep == "phon" and mdl_name != "malouf":
+        if rep == "phon" and mdl_name != "harm":
             phon_by_gc_pos[(r["glottocode"], r["pos"])] = r
-        elif rep == "malouf" or mdl_name == "malouf":
-            malouf_by_uid[r["unit_id"]] = r
+        elif rep == "harm" or mdl_name == "harm":
+            harm_by_uid[r["unit_id"]] = r
             if rep != "phon":
-                malouf_by_gc_pos[(r["glottocode"], r["pos"])] = r
-    for mal_fname in ("unit_outcomes_uniform120_malouf.csv", "unit_outcomes_malouf.csv"):
-        for r in _read_csv_optional(mgl_results_dir / mal_fname):
-            malouf_by_uid[r["unit_id"]] = r
+                harm_by_gc_pos[(r["glottocode"], r["pos"])] = r
+    for harm_fname in ("unit_outcomes_uniform120_harm.csv", "unit_outcomes_harm.csv"):
+        for r in _read_csv_optional(mgl_results_dir / harm_fname):
+            harm_by_uid[r["unit_id"]] = r
             if r.get("representation", "orth") != "phon":
-                malouf_by_gc_pos[(r["glottocode"], r["pos"])] = r
+                harm_by_gc_pos[(r["glottocode"], r["pos"])] = r
 
     glotto_meta = load_glottolog_metadata(ROOT)
     track1_map = load_track1_overlap()
@@ -709,7 +709,7 @@ def prepare_stage2_inputs(
             "has_uniform480", "h_tree_480_bits", "h_tree_480_se",
             "has_topfreq120", "h_tree_topfreq_bits", "h_tree_topfreq_se",
             "has_phon", "h_tree_phon_bits", "h_tree_phon_se",
-            "has_malouf", "h_tree_malouf_bits", "h_tree_malouf_se",
+            "has_harm", "h_tree_harm_bits", "h_tree_harm_se",
             "has_neural", "h_tree_neural_bits", "h_tree_neural_se",
             "rel_neural_tree_mean", "rel_neural_tree_se",
             "acc_neural_tree_mean", "acc_neural_tree_se",
@@ -762,7 +762,7 @@ def prepare_stage2_inputs(
             r480 = mgl_480_by_uid.get(uid)
             rtop = mgl_topf_by_uid.get(uid)
             rphon = phon_by_gc_pos.get((gc, pos))
-            rmal = malouf_by_uid.get(uid) or malouf_by_gc_pos.get((gc, pos))
+            rharm = harm_by_uid.get(uid) or harm_by_gc_pos.get((gc, pos))
             rneu = neu_120_by_uid.get(uid)
             rneu_phon = neu_phon_by_gc_pos.get((gc, pos))
             rneu480 = neu_480_by_uid.get(uid)
@@ -843,9 +843,9 @@ def prepare_stage2_inputs(
                 "has_phon": 1 if rphon else 0,
                 "h_tree_phon_bits": float(rphon["h_tree_bits"]) if rphon else float("nan"),
                 "h_tree_phon_se": float(rphon["h_tree_se"]) if rphon else float("nan"),
-                "has_malouf": 1 if rmal else 0,
-                "h_tree_malouf_bits": float(rmal["h_tree_bits"]) if rmal else float("nan"),
-                "h_tree_malouf_se": float(rmal["h_tree_se"]) if rmal else float("nan"),
+                "has_harm": 1 if rharm else 0,
+                "h_tree_harm_bits": float(rharm["h_tree_bits"]) if rharm else float("nan"),
+                "h_tree_harm_se": float(rharm["h_tree_se"]) if rharm else float("nan"),
                 "has_neural": 1 if rneu else 0,
                 "h_tree_neural_bits": _to_float_or_nan(rneu.get("h_tree_bits")) if rneu else float("nan"),
                 "h_tree_neural_se": _to_float_or_nan(rneu.get("h_tree_se")) if rneu else float("nan"),

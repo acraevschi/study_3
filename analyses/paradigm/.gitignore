@@ -7,7 +7,7 @@ __pycache__/
 
 # Generated full-paradigm and split CSVs (reproducible via ingestion/ & frequencies/)
 data/lexicons/*.csv
-data/lexicons_malouf/*.csv
+data/lexicons_harm/*.csv
 data/splits/*.csv
 data/frequencies/*_freq.csv
 !data/frequencies/freq_summary.csv

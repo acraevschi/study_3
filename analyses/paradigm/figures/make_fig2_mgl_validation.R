@@ -20,12 +20,12 @@ shorten_lang <- function(x) {
 }
 
 u120 <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform120.csv"), stringsAsFactors = FALSE)
-mal  <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform120_malouf.csv"), stringsAsFactors = FALSE)
+mal  <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform120_harm.csv"), stringsAsFactors = FALSE)
 u480 <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_uniform480.csv"), stringsAsFactors = FALSE)
 tf   <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_topfreq120.csv"), stringsAsFactors = FALSE)
 comp <- read.csv(file.path(root_dir, "analyses/paradigm/results/neural/mgl_vs_lstm_unit_comparison.csv"), stringsAsFactors = FALSE)
 
-# --- Panel A: Vowel-tier MGL vs. spectral vowel-harmony pre-abstraction (uniform120_malouf; 29 orth. units) ---
+# --- Panel A: Vowel-tier MGL vs. spectral vowel-harmony pre-abstraction (uniform120_harm; 29 orth. units) ---
 m_mal_all  <- merge(u120, mal, by = "unit_id", suffixes = c("_mgl", "_mal"))
 m_mal_orth <- subset(m_mal_all, representation_mgl == "orth")
 

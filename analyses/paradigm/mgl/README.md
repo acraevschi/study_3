@@ -28,6 +28,6 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREAD
 ## Produced Artifacts (`analyses/paradigm/results/mgl/`)
 
 - `unit_outcomes_uniform120.csv` (`106` units) & `lemma_outcomes_uniform120.csv` (`58,896` lemmas)
-- `unit_outcomes_uniform120_malouf.csv` (`33` units) & `lemma_outcomes_uniform120_malouf.csv` (`18,655` lemmas)
+- `unit_outcomes_uniform120_harm.csv` (`33` units) & `lemma_outcomes_uniform120_harm.csv` (`18,655` lemmas)
 - `unit_outcomes_topfreq120.csv` (`74` units) & `lemma_outcomes_topfreq120.csv` (`28,454` lemmas)
 - `unit_outcomes_uniform480.csv` (`73` units) & `lemma_outcomes_uniform480.csv` (`83,588` lemmas)

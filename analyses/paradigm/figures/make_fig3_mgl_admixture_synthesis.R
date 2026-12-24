@@ -152,7 +152,7 @@ pA <- ggplot(dfA, aes(x = mean, y = row_lbl, colour = series, shape = series)) +
   )
 
 # --- Panel B: Specification Curve across f3_fixed MGL H_tree models ---
-h_outcomes <- c("h_tree_bits", "h_tree_480_bits", "h_tree_topfreq_bits", "h_tree_malouf_bits")
+h_outcomes <- c("h_tree_bits", "h_tree_480_bits", "h_tree_topfreq_bits", "h_tree_harm_bits")
 
 prep_sc <- function(df, lbl) {
   sub <- subset(df, measure == "f3_fixed" & outcome %in% h_outcomes & xmode != "none" & !is.na(b_mean))

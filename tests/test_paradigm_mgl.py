@@ -827,7 +827,7 @@ def test_end_to_end_evaluate_mgl_syncretism_and_leakage_guard(tmp_path: Path) ->
 # ---------------------------------------------------------------------------
 
 
-def test_split_columns_cell_maps_sounds_malouf_and_hangul_harmony(tmp_path: Path) -> None:
+def test_split_columns_cell_maps_sounds_archiphoneme_and_hangul_harmony(tmp_path: Path) -> None:
     """Verify `SPLIT_COLUMNS` (`draw_idx`, `fold_idx`), `cell_maps/` sounds auto-discovery,
     harmony pre-abstraction (`VH1/VH2`, `HPOS/HNEG/HNEUT`) token handling, and NFC Hangul `-아/-어` vowel harmony.
     """
@@ -847,16 +847,16 @@ def test_split_columns_cell_maps_sounds_malouf_and_hangul_harmony(tmp_path: Path
         "VH1",
     )
     # Ensure `HPOS` before initial `y` (`HPOS y s t ä v ä`) does NOT corrupt Sukhotin `y -> V`!
-    malouf_fin_clf = VowelClassifier().fit(
+    harm_fin_clf = VowelClassifier().fit(
         [
             ("HPOS", "y", "s", "t", "ä", "v", "ä"),
             ("HPOS", "k", "y", "l", "ä", "s", "s", "VH1"),
             ("HNEG", "t", "a", "l", "o", "s", "s", "VH1"),
         ]
     )
-    assert malouf_fin_clf.classify("y") == "V"
-    assert malouf_fin_clf.classify("VH1") == "V"
-    assert malouf_fin_clf.classify("HPOS") == "C"
+    assert harm_fin_clf.classify("y") == "V"
+    assert harm_fin_clf.classify("VH1") == "V"
+    assert harm_fin_clf.classify("HPOS") == "C"
 
     # 2. Precomposed NFC Hangul syllable blocks: keep full syllables on local tier while projecting
     #    medial Jungseong vowel `chr(0x1161 + ((ord(ch) - 0xAC00) // 28) % 21)` on Vowel Tier!

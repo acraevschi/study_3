@@ -1,4 +1,4 @@
-unit_id,glottocode,iso639_3,language_name,family_id,family_name,pos,representation,priority_tier,source_id,tier,n_lemmas,n_leakage_groups,n_multi_lemma_groups,n_cells_raw,n_cells_synthetic,n_cells_distinct,n_forms_total,overabundance_rate,has_uniform120,has_uniform480,has_malouf,sounds_file
+unit_id,glottocode,iso639_3,language_name,family_id,family_name,pos,representation,priority_tier,source_id,tier,n_lemmas,n_leakage_groups,n_multi_lemma_groups,n_cells_raw,n_cells_synthetic,n_cells_distinct,n_forms_total,overabundance_rate,has_uniform120,has_uniform480,has_harm,sounds_file
 adyg1241_N_orth,adyg1241,ady,West Circassian,abkh1242,Abkhaz-Adyge,N,orth,3_unimorph,unimorph_ady,tier2,1468,1436,27,16,12,12,17616,0.0,True,True,False,
 amha1245_N_orth,amha1245,amh,Amharic,afro1255,Afro-Asiatic,N,orth,3_unimorph,unimorph_amh,tier3,588,585,3,54,20,20,11760,0.0,True,False,False,
 amha1245_V_orth,amha1245,amh,Amharic,afro1255,Afro-Asiatic,V,orth,3_unimorph,unimorph_amh,tier3,478,445,33,58,49,48,22944,0.0,True,False,False,

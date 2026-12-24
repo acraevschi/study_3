@@ -19,10 +19,9 @@ Implements the locked-in Track 2 morphological paradigm pipeline:
      per-lemma syncretism partition hash -> `shape_id`, keeping units with
      `n_cells_distinct >= 2` and `n_leakage_groups >= 150` (`tier3`: 150-599; `tier2`: >=600).
   4. Deterministic SHA-256 CV splits (`splits.py`) -> `uniform120` and `uniform480`.
-  5. Unsupervised vowel-harmony pre-abstraction (`harmony_malouf.py`: Sukhotin 1962 vowel
+  5. Unsupervised vowel-harmony pre-abstraction (`harmony_archiphoneme.py`: Sukhotin 1962 vowel
      discovery, Goldsmith & Xanthos 2009 spectral harmony partitioning, and this pipeline's
-     own affix-vowel archiphoneme replacement; `harmony_malouf`/`lexicons_malouf` retained
-     for backward-compatible artifact naming) -> `data/lexicons_malouf/{unit_id}.csv` for
+     own affix-vowel archiphoneme replacement) -> `data/lexicons_harm/{unit_id}.csv` for
      Uralic/Turkic/Mongolic/Tungusic/Chukotko-Kamchatkan.
 """
 
@@ -57,7 +56,10 @@ if __package__ in (None, ""):
         resolve_morphit_path,
     )
     from analyses.paradigm.ingestion.grouping import IPA_MODIFIERS, assign_leakage_groups, nfc_clean
-    from analyses.paradigm.ingestion.harmony_malouf import HARMONY_FAMILIES, apply_malouf_abstraction
+    from analyses.paradigm.ingestion.harmony_archiphoneme import (
+        HARMONY_FAMILIES,
+        apply_harmony_archiphoneme_abstraction,
+    )
     from analyses.paradigm.ingestion.splits import export_unit_splits
 else:
     from data_fetching.fetch_sources import (
@@ -71,12 +73,12 @@ else:
         resolve_morphit_path,
     )
     from .grouping import IPA_MODIFIERS, assign_leakage_groups, nfc_clean
-    from .harmony_malouf import HARMONY_FAMILIES, apply_malouf_abstraction
+    from .harmony_archiphoneme import HARMONY_FAMILIES, apply_harmony_archiphoneme_abstraction
     from .splits import export_unit_splits
 
 DATA_DIR = PROJECT_ROOT / "analyses" / "paradigm" / "data"
 LEXICONS_DIR = DATA_DIR / "lexicons"
-MALOUF_DIR = DATA_DIR / "lexicons_malouf"
+HARMONY_DIR = DATA_DIR / "lexicons_harm"
 CELL_MAPS_DIR = DATA_DIR / "cell_maps"
 SPLITS_DIR = DATA_DIR / "splits"
 SUMMARY_PATH = DATA_DIR / "unit_summary.csv"
@@ -121,7 +123,7 @@ SUMMARY_COLUMNS = [
     "overabundance_rate",
     "has_uniform120",
     "has_uniform480",
-    "has_malouf",
+    "has_harm",
     "sounds_file",
 ]
 
@@ -1229,16 +1231,16 @@ def collect_candidates(accepted_gcs: Set[str]) -> Dict[Tuple[str, str, str], Lis
 
 
 def build_all(only_glottocodes: Optional[Set[str]] = None) -> pd.DataFrame:
-    for d in (LEXICONS_DIR, MALOUF_DIR, CELL_MAPS_DIR, SPLITS_DIR):
+    for d in (LEXICONS_DIR, HARMONY_DIR, CELL_MAPS_DIR, SPLITS_DIR):
         d.mkdir(parents=True, exist_ok=True)
     if not only_glottocodes:
         # Clean any stale CSVs before full deterministic rebuild
-        for d in (LEXICONS_DIR, MALOUF_DIR, CELL_MAPS_DIR, SPLITS_DIR):
+        for d in (LEXICONS_DIR, HARMONY_DIR, CELL_MAPS_DIR, SPLITS_DIR):
             for old in d.glob("*.csv"):
                 old.unlink()
     else:
         for gc_del in only_glottocodes:
-            for d in (LEXICONS_DIR, MALOUF_DIR, CELL_MAPS_DIR, SPLITS_DIR):
+            for d in (LEXICONS_DIR, HARMONY_DIR, CELL_MAPS_DIR, SPLITS_DIR):
                 for old in d.glob(f"{gc_del}_*.csv"):
                     old.unlink()
 
@@ -1254,7 +1256,7 @@ def build_all(only_glottocodes: Optional[Set[str]] = None) -> pd.DataFrame:
             if r["glottocode"] not in only_glottocodes:
                 r["has_uniform120"] = str(r["has_uniform120"]).lower() == "true"
                 r["has_uniform480"] = str(r["has_uniform480"]).lower() == "true"
-                r["has_malouf"] = str(r["has_malouf"]).lower() == "true"
+                r["has_harm"] = str(r["has_harm"]).lower() == "true"
                 summary_rows.append(r)
     if only_glottocodes and EXCLUDED_LOG_PATH.exists():
         prev_ex = pd.read_csv(EXCLUDED_LOG_PATH, keep_default_na=False)
@@ -1285,7 +1287,7 @@ def build_all(only_glottocodes: Optional[Set[str]] = None) -> pd.DataFrame:
                 excluded_rows.append(diag)
                 continue
 
-            # Accepted! Write lexicon, cell map, optional sounds.csv, splits, and optional harmony pre-abstraction table (`lexicons_malouf`)
+            # Accepted! Write lexicon, cell map, optional sounds.csv, splits, and optional harmony pre-abstraction table (`lexicons_harm`)
             lex_path = LEXICONS_DIR / f"{unit_id}.csv"
             df_lex.to_csv(lex_path, index=False)
 
@@ -1312,11 +1314,11 @@ def build_all(only_glottocodes: Optional[Set[str]] = None) -> pd.DataFrame:
             fam_name = gl_info.get("Name", gc) if fam_id == "isolate" else fam_names.get(fam_id, fam_id)
             lang_name = gl_info.get("Name", gc)
 
-            has_malouf = False
+            has_harm = False
             if fam_id in HARMONY_FAMILIES:
-                mal_df, _ = apply_malouf_abstraction(df_lex, sounds_df=sounds_df)
-                mal_df.to_csv(MALOUF_DIR / f"{unit_id}.csv", index=False)
-                has_malouf = True
+                harm_df, _ = apply_harmony_archiphoneme_abstraction(df_lex, sounds_df=sounds_df)
+                harm_df.to_csv(HARMONY_DIR / f"{unit_id}.csv", index=False)
+                has_harm = True
 
             n_groups = int(diag["n_leakage_groups"])
             tier_label = "tier2" if n_groups >= 600 else "tier3"
@@ -1343,7 +1345,7 @@ def build_all(only_glottocodes: Optional[Set[str]] = None) -> pd.DataFrame:
                 "overabundance_rate": float(diag["overabundance_rate"]),
                 "has_uniform120": split_paths["uniform120"] is not None,
                 "has_uniform480": split_paths["uniform480"] is not None,
-                "has_malouf": has_malouf,
+                "has_harm": has_harm,
                 "sounds_file": sounds_rel,
             })
             print(
