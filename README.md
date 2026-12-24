@@ -20,7 +20,7 @@ Reproducible cross-linguistic repository testing whether population-genetic admi
 | [`analyses/grambank/latent_sem/README.md`](analyses/grambank/latent_sem/README.md) | Track 1 focal 2PL IRT-SEM & 2-factor within-POS SEM (`fit_domain_sem.R`) |
 | [`analyses/grambank/figures/README.md`](analyses/grambank/figures/README.md) | Track 1 publication figures (`fig1..6`), captions, alt text, and standalone CSV fallback |
 | [`analyses/paradigm/README.md`](analyses/paradigm/README.md) | Track 2 (`paradigm/`): MGL & Neural *i-complexity* pipelines, reproduction commands, and headline Stage-2 & entrenchment tables |
-| [`analyses/paradigm/ingestion/README.md`](analyses/paradigm/ingestion/README.md) | Track 2 paradigm acquisition, NFC hygiene, cognate grouping, Malouf abstraction, and CV splits |
+| [`analyses/paradigm/ingestion/README.md`](analyses/paradigm/ingestion/README.md) | Track 2 paradigm acquisition, NFC hygiene, cognate grouping, harmony pre-abstraction, and CV splits |
 | [`analyses/paradigm/frequencies/README.md`](analyses/paradigm/frequencies/README.md) | Track 2 open-corpus token frequency acquisition (UD v2.15, Leipzig, `wordfreq`) and EM homograph matching |
 | [`analyses/paradigm/stage2/README.md`](analyses/paradigm/stage2/README.md) | Track 2 Stage-2 Berkson `f3_fixed` regressions, equivalence (`BF_01`/ROPE), sampler notes, and frequency-entrenchment models |
 | [`analyses/paradigm/figures/README.md`](analyses/paradigm/figures/README.md) | Track 2 publication figures (`fig1..10`), captions, alt text, and standalone CSV fallback |
@@ -95,7 +95,7 @@ study_3/
 │   │   ├── latent_sem/                       <- Focal 2PL IRT-SEM & 2-factor SEM (fit_domain_sem.R, stan/, results_domain/, fits/domain/)
 │   │   └── figures/                          <- Track 1 publication figures (fig1..6) & visual QC
 │   └── paradigm/                             <- Track 2: Admixture -> Paradigm Predictability (56 langs, 106 units)
-│       ├── ingestion/                        <- Paradigm cleaning, cognate grouping, Malouf abstraction & CV splits
+│       ├── ingestion/                        <- Paradigm cleaning, cognate grouping, harmony pre-abstraction & CV splits
 │       ├── frequencies/                      <- Script-pure UD-POS + EM homograph frequency matching & topfreq120 splits
 │       ├── mgl/                              <- Multi-Locus Autosegmental Vowel-Tier MGL evaluator
 │       ├── neural/                           <- 3-seed Hard-Monotonic Neural BiLSTM Transducer (106 units)

@@ -8,7 +8,7 @@ End-to-end reproducible pipeline evaluating **integrative morphological complexi
 
 | Path | Description |
 | :--- | :--- |
-| [`ingestion/`](ingestion/) | NFC/orthographic hygiene, syncretism deduplication, 3-rule Union-Find root-cognate grouping (`grouping.py`), Malouf (2017) vowel-harmony pre-abstraction (`harmony_malouf.py`), and deterministic SHA-256 CV splits (`splits.py`); raw downloads live in [`data_fetching/fetch_sources.py`](../../data_fetching/fetch_sources.py). |
+| [`ingestion/`](ingestion/) | NFC/orthographic hygiene, syncretism deduplication, 3-rule Union-Find root-cognate grouping (`grouping.py`), unsupervised vowel-harmony pre-abstraction (`harmony_malouf.py`; Sukhotin 1962, Goldsmith & Xanthos 2009, and this pipeline's affix-vowel archiphoneme check; name retained for backward-compatible artifact naming), and deterministic SHA-256 CV splits (`splits.py`); raw downloads live in [`data_fetching/fetch_sources.py`](../../data_fetching/fetch_sources.py). |
 | [`frequencies/`](frequencies/) | Script-pure UD-POS + 5-step EM homograph matching (`match_paradigms.py`) and `topfreq120` splits; corpus downloads live in [`data_fetching/fetch_frequencies.py`](../../data_fetching/fetch_frequencies.py) (with [`data_fetching/mgn_language_map.py`](../../data_fetching/mgn_language_map.py)). |
 | [`mgl/`](mgl/) | Zero-language-tuned **Multi-Locus Autosegmental Vowel-Tier Minimal Generalization Learner** (Albright & Hayes 2002/2003 Mikheev $\pi_L(0.75)$ + residue impugnment $\pi_U(0.95)$ + proper Dirichlet escape over $\Sigma^*$) and Chu–Liu–Edmonds / $k=3$ PoE paradigm topology evaluator (`evaluate_mgl.py`). |
 | [`neural/`](neural/) | **3-Seed Hard-Monotonic Neural Transducer** (Wu & Cotterell 2019 exact anti-diagonal wavefront forward DP over $\Sigma^*$ + batched string-marginal beam search on `mps`/`cuda`/`cpu`). |
@@ -29,7 +29,7 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM
 # 0. Clone pinned external repositories (external/glottolog-cldf, external/grambank, external/languages-of-the-world)
 bash data_fetching/fetch_external.sh
 
-# 1. Fetch & SHA-256-verify paradigm sources + build lexicons, Malouf tables, and CV splits
+# 1. Fetch & SHA-256-verify paradigm sources + build lexicons, harmony pre-abstraction tables (`lexicons_malouf`), and CV splits
 .venv/bin/python data_fetching/fetch_sources.py --workers 4
 .venv/bin/python analyses/paradigm/ingestion/build_lexicons.py
 

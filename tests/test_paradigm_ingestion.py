@@ -385,7 +385,7 @@ def test_malouf_unsupervised_vowel_harmony_abstraction():
     assert "a" in model["arch_map"] and "ä" in model["arch_map"]
     assert model["arch_map"]["a"] == model["arch_map"]["ä"]
 
-    # After Malouf abstraction, the IN+ESS;SG suffix of `talo` and `kylä` must be identical!
+    # After harmony pre-abstraction, the IN+ESS;SG suffix of `talo` and `kylä` must be identical!
     talo_iness = abs_df[(abs_df["lemma_label"] == "talo") & (abs_df["cell"] == "IN+ESS;SG")]["segmented_form"].iloc[0]
     kyla_iness = abs_df[(abs_df["lemma_label"] == "kylä") & (abs_df["cell"] == "IN+ESS;SG")]["segmented_form"].iloc[0]
     assert talo_iness.split()[-3:] == kyla_iness.split()[-3:]

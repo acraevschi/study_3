@@ -25,7 +25,7 @@ u480 <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcome
 tf   <- read.csv(file.path(root_dir, "analyses/paradigm/results/mgl/unit_outcomes_topfreq120.csv"), stringsAsFactors = FALSE)
 comp <- read.csv(file.path(root_dir, "analyses/paradigm/results/neural/mgl_vs_lstm_unit_comparison.csv"), stringsAsFactors = FALSE)
 
-# --- Panel A: Vowel-tier MGL vs. Malouf (2017) harmony (29 orthographic units) ---
+# --- Panel A: Vowel-tier MGL vs. spectral vowel-harmony pre-abstraction (uniform120_malouf; 29 orth. units) ---
 m_mal_all  <- merge(u120, mal, by = "unit_id", suffixes = c("_mgl", "_mal"))
 m_mal_orth <- subset(m_mal_all, representation_mgl == "orth")
 
@@ -56,9 +56,9 @@ pA <- ggplot(m_mal_orth, aes(x = h_tree_bits_mgl, y = h_tree_bits_mal, colour = 
   scale_y_continuous(breaks = c(0, 2, 4, 6)) +
   coord_cartesian(xlim = c(-0.1, 7.3), ylim = c(-0.1, 7.3)) +
   labs(
-    title = "a   Vowel-tier MGL vs. Malouf harmony",
+    title = "a   Vowel-tier MGL vs. harmony pre-abstraction",
     x = expression("Vowel-tier MGL " * italic(H)[tree] * " (bits)"),
-    y = expression("Malouf-abstracted " * italic(H)[tree] * " (bits)")
+    y = expression("Harmony-abstracted " * italic(H)[tree] * " (bits)")
   ) +
   theme_track2() +
   theme(

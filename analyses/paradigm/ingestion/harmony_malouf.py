@@ -1,21 +1,31 @@
-"""Malouf (2017) unsupervised bipartite vowel-harmony pre-abstraction (`harmony_malouf.py`).
+"""Unsupervised spectral vowel-harmony and affix-archiphoneme pre-abstraction (`harmony_malouf.py`).
 
-Implements unsupervised front/back (or dominant/recessive) vowel-harmony discovery and
-affix-vowel archiphoneme abstraction following Malouf (2017, "Abstracting paradigm structure",
-Morphology) to cross-check Multi-Locus Vowel-Tier MGL across
-Uralic (`ural1272`), Turkic (`turk1311`), Mongolic (`mong1349`), Tungusic (`tung1282`),
-and Chukotko-Kamchatkan (`chuk1271`) units.
+Implements an unsupervised preprocessing check for front/back (or dominant/recessive)
+vowel-harmony discovery and affix-vowel archiphoneme replacement to cross-check
+Multi-Locus Vowel-Tier MGL across Uralic (`ural1272`), Turkic (`turk1311`), Mongolic
+(`mong1349`), Tungusic (`tung1282`), and Chukotko-Kamchatkan (`chuk1271`) units.
+
+Attribution & naming:
+  - Unsupervised vowel discovery follows Sukhotin (1962).
+  - Unsupervised spectral vowel-harmony partitioning follows Goldsmith & Xanthos (2009,
+    *Language* 85(1):4–38).
+  - Affix-vowel archiphoneme pre-abstraction (`VH{k}` and stem tags `HNEG`/`HPOS`/`HNEUT`)
+    is this pipeline's own unsupervised preprocessing check (not taken from Malouf 2017,
+    whose paper *Abstractive morphological learning with a recurrent neural network*,
+    *Morphology* 27(4):431–458, studies RNN paradigm learning).
+  - The module/function/regime names `harmony_malouf` and `uniform120_malouf` are retained
+    strictly for backward-compatible artifact naming.
 
 Algorithm (100% unsupervised from `segmented_form`, zero hardcoded language rules):
   1. **Sukhotin (1962) Vowel Discovery**: Identify vocalic symbols `V` from the symbol
      adjacency matrix across `segmented_form` tokens (or `sounds.csv` `[+syllabic]` when
      provided for `phon` units).
-  2. **Spectral Bipartite Harmony Partition**: Construct the within-word non-identical
-     vowel co-occurrence PMI/residual matrix `R(v_1, v_2)` and extract its leading negative
-     / contrast eigenvector to partition harmonizing vowels into two harmonic poles
-     (`pole_neg` vs `pole_pos`), leaving neutral/transparent vowels (whose co-occurrence is
-     balanced across both poles) unpolarized.
-  3. **Affixal Alternation Archiphoneme Pairing**: Across lemmas in the same cell `c`, align
+  2. **Spectral Vowel-Harmony Partition (Goldsmith & Xanthos 2009)**: Construct the
+     within-word non-identical vowel co-occurrence standardized residual matrix `R(v_1, v_2)`
+     and extract its leading contrast eigenvector to partition harmonizing vowels into two
+     harmonic poles (`pole_neg` vs `pole_pos`), leaving neutral/transparent vowels (whose
+     co-occurrence is balanced across both poles) unpolarized.
+  3. **Pipeline Affix-Vowel Archiphoneme Pairing**: Across lemmas in the same cell `c`, align
      equal-length inflectional suffixes differing ONLY at vocalic positions where one suffix
      uses `v in pole_neg` and the other uses `v' in pole_pos` (e.g. Finnish `-ssa/-ssä`,
      `-lla/-llä`; Turkish `-lar/-ler`, `-ın/-in`, `-un/-ün`). Pair each strongly alternating
@@ -131,7 +141,7 @@ def learn_malouf_harmony_model(
     sounds_df: Optional[pd.DataFrame] = None,
     neutral_threshold: float = 0.20,
 ) -> dict:
-    """Fit unsupervised bipartite vowel harmony poles and affix archiphoneme pairs."""
+    """Fit unsupervised spectral vowel-harmony poles (Goldsmith & Xanthos 2009) and affix archiphoneme pairs."""
     v0 = df_lex[df_lex["variant_idx"] == 0]
     tok_forms: List[List[str]] = [
         [t for t in str(s).split(" ") if t] for s in v0["segmented_form"].tolist()
@@ -270,7 +280,7 @@ def apply_malouf_abstraction(
     df_lex: pd.DataFrame,
     sounds_df: Optional[pd.DataFrame] = None,
 ) -> Tuple[pd.DataFrame, dict]:
-    """Produce a Malouf-abstracted copy of `df_lex` preserving the exact 14-column schema."""
+    """Produce a harmony-archiphoneme pre-abstracted copy of `df_lex` preserving the 14-column schema."""
     model = learn_malouf_harmony_model(df_lex, sounds_df=sounds_df)
     arch_map: Dict[str, str] = model["arch_map"]
     pole_neg: Set[str] = model["pole_neg"]

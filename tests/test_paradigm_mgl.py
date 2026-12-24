@@ -823,17 +823,17 @@ def test_end_to_end_evaluate_mgl_syncretism_and_leakage_guard(tmp_path: Path) ->
 
 
 # ---------------------------------------------------------------------------
-# 10. Canonical `SPLIT_COLUMNS`, `cell_maps/{unit}_sounds.csv`, Malouf & NFC Hangul Harmony
+# 10. Canonical `SPLIT_COLUMNS`, `cell_maps/{unit}_sounds.csv`, Harmony Pre-Abstraction & NFC Hangul Harmony
 # ---------------------------------------------------------------------------
 
 
 def test_split_columns_cell_maps_sounds_malouf_and_hangul_harmony(tmp_path: Path) -> None:
     """Verify `SPLIT_COLUMNS` (`draw_idx`, `fold_idx`), `cell_maps/` sounds auto-discovery,
-    Malouf (`VH1/VH2`, `HPOS/HNEG/HNEUT`) token handling, and NFC Hangul `-아/-어` vowel harmony.
+    harmony pre-abstraction (`VH1/VH2`, `HPOS/HNEG/HNEUT`) token handling, and NFC Hangul `-아/-어` vowel harmony.
     """
     clf = VowelClassifier()
 
-    # 1. Malouf archiphonemes (`VH1`, `VH2`, ...) & stem harmony tags (`HNEG`, `HPOS`, `HNEUT`)
+    # 1. Harmony pre-abstraction archiphonemes (`VH1`, `VH2`, ...) & stem harmony tags (`HNEG`, `HPOS`, `HNEUT`)
     for vh_tok in ("VH1", "VH2", "VH12"):
         assert clf.classify(vh_tok) == "V"
         assert clf.segment_vowels(vh_tok) == (vh_tok,)

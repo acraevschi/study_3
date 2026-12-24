@@ -260,7 +260,9 @@ def _classify_segment_unicode(seg: str) -> str | None:
     if not norm:
         return None
     upper = norm.upper()
-    # Malouf (2017) harmony pre-abstraction tokens (`ingestion/harmony_malouf.py`):
+    # Pipeline unsupervised vowel-harmony pre-abstraction tokens (`ingestion/harmony_malouf.py`;
+    # Sukhotin 1962 + Goldsmith & Xanthos 2009 + affix-vowel archiphoneme check; name retained
+    # strictly for backward-compatible artifact naming):
     # `VH1, VH2, ...` are abstract harmonizing vowel archiphonemes ('V');
     # `HNEG, HPOS, HNEUT` are non-syllabic stem-polarity prefix markers ('C').
     if upper in _MALOUF_STEM_MARKERS:

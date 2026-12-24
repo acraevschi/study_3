@@ -19,8 +19,11 @@ Implements the locked-in Track 2 morphological paradigm pipeline:
      per-lemma syncretism partition hash -> `shape_id`, keeping units with
      `n_cells_distinct >= 2` and `n_leakage_groups >= 150` (`tier3`: 150-599; `tier2`: >=600).
   4. Deterministic SHA-256 CV splits (`splits.py`) -> `uniform120` and `uniform480`.
-  5. Malouf (2017) unsupervised harmony pre-abstraction (`harmony_malouf.py`) ->
-     `data/lexicons_malouf/{unit_id}.csv` for Uralic/Turkic/Mongolic/Tungusic/Chukotko-Kamchatkan.
+  5. Unsupervised vowel-harmony pre-abstraction (`harmony_malouf.py`: Sukhotin 1962 vowel
+     discovery, Goldsmith & Xanthos 2009 spectral harmony partitioning, and this pipeline's
+     own affix-vowel archiphoneme replacement; `harmony_malouf`/`lexicons_malouf` retained
+     for backward-compatible artifact naming) -> `data/lexicons_malouf/{unit_id}.csv` for
+     Uralic/Turkic/Mongolic/Tungusic/Chukotko-Kamchatkan.
 """
 
 from __future__ import annotations
@@ -1282,7 +1285,7 @@ def build_all(only_glottocodes: Optional[Set[str]] = None) -> pd.DataFrame:
                 excluded_rows.append(diag)
                 continue
 
-            # Accepted! Write lexicon, cell map, optional sounds.csv, splits, and optional Malouf table
+            # Accepted! Write lexicon, cell map, optional sounds.csv, splits, and optional harmony pre-abstraction table (`lexicons_malouf`)
             lex_path = LEXICONS_DIR / f"{unit_id}.csv"
             df_lex.to_csv(lex_path, index=False)
 

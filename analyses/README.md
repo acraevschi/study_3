@@ -53,7 +53,7 @@ analyses/
 │
 └── paradigm/                     <- Track 2: Admixture -> Paradigm Predictability (56 langs, 106 units)
     ├── README.md                 <- Track 2 overview, reproduction commands & headline summary tables
-    ├── ingestion/                <- Orthographic/NFC hygiene, cognate grouping, Malouf abstraction & CV splits
+    ├── ingestion/                <- Orthographic/NFC hygiene, cognate grouping, harmony pre-abstraction & CV splits
     ├── frequencies/              <- Script-pure UD-POS + EM homograph frequency matching & topfreq120 splits
     ├── mgl/                      <- Multi-Locus Autosegmental Vowel-Tier MGL evaluator
     ├── neural/                   <- 3-seed Hard-Monotonic Neural BiLSTM Transducer (106 units)
